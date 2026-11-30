@@ -23,7 +23,7 @@ describe("holdingReturn", () => {
   });
 
   it("counts days and beats the index when the name did more than Nifty", () => {
-    const nifty = bars("2025-01-15", 100, 200, 0.0004);
+    const nifty = bars("2025-01-15", 182, 200, 0.0004);
     const stock = bars("2025-01-15", 100, 182, Math.pow(1.3, 1 / 181) - 1);
     const r = holdingReturn({
       date: "2025-01-15",
