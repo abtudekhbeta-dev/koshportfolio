@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { Timeframe } from "@/lib/kosh/rrg-frame";
+import { isValidIsoDate } from "@/lib/kosh/rrg";
 import { parseRotationNote, upstreamFailure, type RotationRequest } from "@/lib/kosh/rrg-note";
 import { loadRegistry, loadRrgPack, registrySummary, searchRegistry } from "@/lib/kosh/rrg-read.server";
 import { sectorMembers } from "@/lib/kosh/rrg-members.server";
@@ -38,6 +39,9 @@ export const Route = createFileRoute("/api/rrg")({
         const timeframe = url.searchParams.get("tf");
         const tf: Timeframe = timeframe === "weekly" || timeframe === "monthly" ? timeframe : "daily";
         const asOf = url.searchParams.get("asOf") || undefined;
+        if (asOf && !isValidIsoDate(asOf)) {
+          return Response.json({ error: "Choose a valid historical date in YYYY-MM-DD format." }, { status: 400 });
+        }
         const rawSymbols = url.searchParams.get("symbols");
         const groupParam = url.searchParams.get("group");
         const group = groupParam === "size" || groupParam === "broad" || groupParam === "stock" || groupParam === "sector" || groupParam === "thematic" ? groupParam : undefined;
@@ -52,7 +56,7 @@ export const Route = createFileRoute("/api/rrg")({
             symbols: rawSymbols == null ? [] : rawSymbols.split(",").map((item) => item.trim()).filter(Boolean),
             explicit: rawSymbols != null,
             timeframe: tf,
-            asOf: asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : undefined,
+            asOf,
             tail,
             returnBars,
           });
