@@ -51,7 +51,7 @@ jobs:
           echo "Script tests: ${{ steps.scripts.conclusion }}"
           echo "Domain tests: ${{ steps.domain.conclusion }}"
           echo "Lint: ${{ steps.lint.conclusion }}"
-          echo "Dependency audit: ${{ steps.audit.conclusion }}"
+          echo "Dependency audit: ${{ steps.audit.outcome }}"
           if [[ "${{ steps.typecheck.conclusion }}" != "success" || "${{ steps.scripts.conclusion }}" != "success" || "${{ steps.domain.conclusion }}" != "success" || "${{ steps.lint.conclusion }}" != "success" ]]; then
             exit 1
           fi
