@@ -32,8 +32,8 @@ export const METRICS: Record<string, MetricDef> = {
     id: "day",
     label: "Today",
     short: "Move since the previous close, in rupees and percent.",
-    hover: "A single-stock jump above 25% is ignored so a split or bad tick does not fake a huge day.",
-    deep: "Day P&L is last price versus previous close, times quantity. Splits, bonus issues, and bad ticks can print a 30–100% gap for one session. Kosh drops any one-name move above 25% so the day figure stays usable.",
+    hover: "A single-stock jump above 25% is retained but flagged for review so splits, bonuses, or bad ticks are visible.",
+    deep: "Day P&L is last price versus previous close, times quantity. Splits, bonus issues, and bad ticks can print a 30–100% gap for one session. Kosh retains moves above 25% but flags them for review rather than silently discarding potentially genuine moves.",
     better: 1,
   },
   unreal: {
