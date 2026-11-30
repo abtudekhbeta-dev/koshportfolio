@@ -227,6 +227,12 @@ function clientChunkPlugin(): Plugin {
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
 export default defineConfig(({ command, isPreview }) => ({
+  define: {
+    __KOSH_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __KOSH_BUILD_COMMIT__: JSON.stringify(
+      (process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || process.env.COMMIT_SHA || process.env.GIT_COMMIT || "local").slice(0, 7),
+    ),
+  },
   server: {
     host: "0.0.0.0",
     port: 8080,
