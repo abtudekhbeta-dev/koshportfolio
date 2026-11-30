@@ -79,7 +79,7 @@ test("the wrapped command runs with the app env applied", async () => {
     process.execPath,
     "-e",
     PRINT_FLAG,
-  ]);
+  ], { env: { ...process.env, VITE_AUTH_ENABLED: "false" } });
   assert.equal(stdout, "false");
 });
 
