@@ -40,6 +40,10 @@ jobs:
         id: lint
         continue-on-error: true
         run: npm run lint
+      - name: Production build
+        id: build
+        continue-on-error: true
+        run: npm run build
       - name: Dependency audit
         id: audit
         continue-on-error: true
@@ -56,7 +60,8 @@ jobs:
           echo "Script tests: ${{ steps.scripts.outcome }}"
           echo "Domain tests: ${{ steps.domain.outcome }}"
           echo "Lint: ${{ steps.lint.outcome }}"
+          echo "Production build: ${{ steps.build.outcome }}"
           echo "Dependency audit: ${{ steps.audit.outcome }}"
-          if [[ "${{ steps.typecheck.outcome }}" != "success" || "${{ steps.scripts.outcome }}" != "success" || "${{ steps.domain.outcome }}" != "success" || "${{ steps.lint.outcome }}" != "success" ]]; then
+          if [[ "${{ steps.typecheck.outcome }}" != "success" || "${{ steps.scripts.outcome }}" != "success" || "${{ steps.domain.outcome }}" != "success" || "${{ steps.lint.outcome }}" != "success" || "${{ steps.build.outcome }}" != "success" ]]; then
             exit 1
           fi
