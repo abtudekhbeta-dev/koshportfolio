@@ -7,8 +7,9 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 1. **Holding relative performance:** `vs Nifty` / `vs Sector` now compares the holding's market-price return with the benchmark return from the same buy-date observation window. It no longer uses unrealized P&L % (which can reflect broker cost basis/lot accounting) as a proxy for market return.
 2. **YTD baseline:** when the series contains the prior year-end observation, YTD now uses that prior close, so it includes the first trading session's move. If history starts within the current year, it falls back to the first in-year observation.
 3. **Daily P&L guardrail disclosure:** the metric description now matches the code: moves above 25% are retained and flagged for review (not silently ignored). Tests cover both large moves and invalid input.
+4. **XIRR root ambiguity:** the solver now scans a bounded rate range in log(1+r) space and brackets sign-changing roots. If multiple valid roots are found, it returns an ambiguity note instead of selecting a root based on an arbitrary Newton starting point.
 
-Regression tests were added for all three changes.
+Regression tests were added for all four changes.
 
 ## Important methodology notes (not automatically defects)
 - **Portfolio historical chart:** `buildMixPath` is explicitly a *current-mix* reconstruction using today's weights applied to each name's historical returns. It is not the user's actual historical portfolio performance and must not be confused with the dated trade-book `Path` reconstruction.
@@ -19,7 +20,7 @@ Regression tests were added for all three changes.
 
 ## Review items requiring further QA
 - Full transaction parsing/import edge cases across broker formats; particularly ambiguous date formats, duplicate fills, partial sells, split/bonus adjustments, and missing cost basis.
-- XIRR/TWR against independent hand-calculated examples for multi-lot, partial-sale, dividend/cash-flow, and zero/negative cash-flow edge cases.
+- XIRR/TWR against independent hand-calculated examples for multi-lot, partial-sale, dividend/cash-flow, and zero/negative cash-flow edge cases. XIRR root search is bounded to −90% through +1000% and can miss tangent roots or roots outside that interval.
 - Benchmark alignment and risk statistics (beta, alpha, Sharpe, Sortino, volatility, max drawdown, information ratio) against an independent spreadsheet/reference implementation, including insufficient history and missing sessions.
 - Screener indicator definitions and look-ahead/retest/VCP edge cases.
 - RRG common-date alignment, duplicate/invalid data rejection, parameter validation, and quadrant boundaries.
