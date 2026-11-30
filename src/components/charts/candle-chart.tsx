@@ -1116,7 +1116,7 @@ export function CandleChart({
     setReplayOn(false);
     setPlaying(false);
     setReplayEnd(nAll);
-  }, [barSig, nAll, intervalId, focus?.t]);
+  }, [full, barSig, nAll, intervalId, focus?.t]);
 
   useEffect(() => {
     if (!playing || !replayOn) return;
@@ -1201,7 +1201,7 @@ export function CandleChart({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draft, fs, tool, selectedId, shapes, key]);
+  }, [draft, fs, tool, selectedId, shapes, key, commit, setDrawings]);
 
   function commit(next: DrawShape[]) {
     shapesRef.current = next;
