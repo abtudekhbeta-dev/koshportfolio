@@ -211,7 +211,9 @@ function tokenIdentityKey(token: string): string {
             .digest("base64url");
         }
       }
-    } catch {}
+    } catch {
+      // Malformed or non-JWT tokens are still safely keyed by their full token below.
+    }
   }
   return createHash("sha256").update(token).digest("base64url");
 }
