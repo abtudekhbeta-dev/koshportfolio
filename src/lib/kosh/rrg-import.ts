@@ -35,22 +35,22 @@ export type IngestResult =
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 export function toIso(raw: string): string | null {
-  const text = raw.trim().replace(/\"/g, \"\");
-  if (/^\\d{4}-\\d{2}-\\d{2}/.test(text)) {
+  const text = raw.trim().replace(/"/g, "");
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
     const candidate = text.slice(0, 10);
     return isValidIsoDate(candidate) ? candidate : null;
   }
-  let match = text.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$/);
+  let match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (match) {
-    const candidate = match[3] + \"-\" + match[2].padStart(2, \"0\") + \"-\" + match[1].padStart(2, \"0\");
+    const candidate = match[3] + "-" + match[2].padStart(2, "0") + "-" + match[1].padStart(2, "0");
     return isValidIsoDate(candidate) ? candidate : null;
   }
-  match = text.match(/^(\\d{1,2})[/-]([A-Za-z]{3})[/-](\\d{4})$/);
-  if (!match) match = text.match(/^(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{4})$/);
+  match = text.match(/^(\d{1,2})[/-]([A-Za-z]{3})[/-](\d{4})$/);
+  if (!match) match = text.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
   if (!match) return null;
   const month = MONTHS.indexOf(match[2].toLowerCase());
   if (month < 0) return null;
-  const candidate = match[3] + \"-\" + String(month + 1).padStart(2, \"0\") + \"-\" + match[1].padStart(2, \"0\");
+  const candidate = match[3] + "-" + String(month + 1).padStart(2, "0") + "-" + match[1].padStart(2, "0");
   return isValidIsoDate(candidate) ? candidate : null;
 }
 function splitCsv(line: string) {
