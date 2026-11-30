@@ -268,7 +268,7 @@ export function RrgDesk() {
     setAsOf(next >= sessions.length - 1 ? "" : sessions[next] || "");
   }
 
-  function useList(name: string, raw: string[]) {
+  function loadList(name: string, raw: string[]) {
     const hit = [...new Set(raw.map((symbol) => symbol.toUpperCase()))].filter((symbol) => symbol && symbol !== benchmark);
     setUniverse("stock");
     setMemberSector(null);
@@ -278,7 +278,7 @@ export function RrgDesk() {
     setNotice(hit.length > 24 ? `${name}: showing 24 of ${hit.length}. This is the watchlist, not a sector constituent list. The saved list is unchanged.` : hit.length ? `${name}. Watchlist, not a sector constituent list. A name appears only when its stored history is long enough.` : `${name} is empty.`);
   }
 
-  function usePortfolio(id: string) {
+  function loadPortfolio(id: string) {
     const portfolio = portfolios.find((item) => item.id === id);
     if (!portfolio) return;
     const picked = selectHoldings(portfolio.holdings.filter((row) => row.kind !== "commodity").map((row) => ({ symbol: row.symbol, name: row.name, qty: row.qty, avg: row.avg })), 24);
@@ -436,9 +436,9 @@ export function RrgDesk() {
             const [kind, id] = event.target.value.split(":");
             if (kind === "watch") {
               const list = lists.find((item) => item.id === id);
-              if (list) useList(list.name, list.symbols);
+              if (list) loadList(list.name, list.symbols);
             }
-            if (kind === "book") usePortfolio(id || "");
+            if (kind === "book") loadPortfolio(id || "");
           }}>
             <option value="">Watchlist or portfolio</option>
             {lists.length ? <optgroup label="Watchlists">{lists.map((list) => <option key={list.id} value={`watch:${list.id}`}>{list.name}</option>)}</optgroup> : null}
