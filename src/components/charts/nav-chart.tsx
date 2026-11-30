@@ -198,6 +198,7 @@ export function NavChart({
   if (showPath) visKeys.push("path");
   if (showSame) visKeys.push("sameCash");
   const drawnN = visKeys.reduce((s, k) => Math.max(s, countable(rows, k)), 0);
+  const primaryVisibleKey = visKeys[0] || "port";
   const mixStroke = pathPrimary ? PATH_STROKE : mode === "dd" ? DOWN_STROKE : MIX_STROKE;
   const benchStroke = pathPrimary ? SAME_STROKE : BENCH_STROKE;
   const rupee = mode === "inr";
@@ -206,8 +207,8 @@ export function NavChart({
   const sma = useMemo(() => (wantSma ? smaRows(rows, 21) : []), [wantSma, rows]);
   const marks = useMemo(() => yearMarks(rows), [rows]);
   const ext = useMemo(
-    () => extremes(rows, pathPrimary && showPath ? "path" : showMix ? "port" : visKeys[0] || "port"),
-    [rows, pathPrimary, showPath, showMix, visKeys[0]],
+    () => extremes(rows, pathPrimary && showPath ? "path" : showMix ? "port" : primaryVisibleKey),
+    [rows, pathPrimary, showPath, showMix, primaryVisibleKey],
   );
   const stats = rangeStats(rows, rupee, yTitle);
   const pathRet = pathPrimary && stats?.kind === "ret" ? seriesRet(rows, "path") : null;
