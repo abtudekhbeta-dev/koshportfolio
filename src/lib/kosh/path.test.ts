@@ -37,6 +37,25 @@ describe("path reconstruction", () => {
     assert.equal(p.nSells, 0);
   });
 
+  it("flags an oversell instead of silently dropping the unmatched quantity", () => {
+    const hx = { X: bars("2024-01-02", 20, 10, 0) };
+    const p = buildPath(
+      [buy("X", 10, 10, "2024-01-02"), sell("X", 15, 11, "2024-01-10")],
+      hx,
+      hx.X,
+    );
+    assert.equal(p.closed.reduce((sum, trade) => sum + trade.qty, 0), 10);
+    assert.equal(p.oversells.length, 1);
+    assert.deepEqual(p.oversells[0], {
+      symbol: "X",
+      name: "X",
+      date: "2024-01-10",
+      requestedQty: 15,
+      availableQty: 10,
+      unmatchedQty: 5,
+    });
+  });
+
   it("FIFO closed trades drop sold names from still held", () => {
     const hx = { TCS: bars("2024-01-02", 40, 100, 0) };
     const p = buildPath(
