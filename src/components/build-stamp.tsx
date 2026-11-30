@@ -1,10 +1,8 @@
-import { useMemo } from "react";
-
 declare const __KOSH_BUILD_TIME__: string;
 declare const __KOSH_BUILD_COMMIT__: string;
 
 export function BuildStamp() {
-  const buildDate = useMemo(() => new Date(__KOSH_BUILD_TIME__), []);
+  const buildDate = new Date(__KOSH_BUILD_TIME__);
   const valid = Number.isFinite(buildDate.getTime());
   const parts = valid
     ? new Intl.DateTimeFormat("en-CA", {
