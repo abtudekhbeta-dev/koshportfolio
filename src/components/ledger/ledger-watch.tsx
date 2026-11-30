@@ -46,9 +46,10 @@ export function LedgerWatch({
   const [hits, setHits] = useState<{ symbol: string; name: string; exch: string }[]>([]);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const bookFallback = ports.find((port) => port.holdings.length);
-  const source: Source =
-    override ||
-    (watch.length ? { kind: "watch", id: activeId } : bookFallback ? { kind: "book", id: bookFallback.id } : { kind: "watch", id: activeId });
+  const source = useMemo<Source>(
+    () => override || (watch.length ? { kind: "watch", id: activeId } : bookFallback ? { kind: "book", id: bookFallback.id } : { kind: "watch", id: activeId }),
+    [override, watch, activeId, bookFallback],
+  );
 
   const book = source.kind === "book" ? ports.find((row) => row.id === source.id) : null;
   const symbols = useMemo(() => {
