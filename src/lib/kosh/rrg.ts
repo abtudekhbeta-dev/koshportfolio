@@ -32,6 +32,13 @@ export type RrgPoint = {
 
 const BOUNDARY = 1e-8;
 
+/** Strict calendar-date validation; shape-only ISO strings can still be impossible dates. */
+export function isValidIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const time = Date.parse(value + "T00:00:00.000Z");
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
 export function wma(values: number[], end: number, length: number): number | null {
   if (length < 1 || end < length - 1 || end >= values.length) return null;
   let weighted = 0;
