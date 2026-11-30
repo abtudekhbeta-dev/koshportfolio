@@ -117,7 +117,7 @@ export const Route = createFileRoute("/api/market-flows")({
         try {
           const first = await askModel(apiKey, notePrompt(desk, null));
           if ("error" in first) return Response.json({ ok: false, error: first.error });
-          let read = readNote(first.parsed, desk);
+          const read = readNote(first.parsed, desk);
           if ("error" in read) return Response.json({ ok: false, error: read.error });
           let report = read.report;
           let stray = read.stray;
