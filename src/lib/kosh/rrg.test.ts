@@ -51,6 +51,17 @@ describe("rrg engine", () => {
     assert.equal(quality.from, "2024-01-02");
   });
 
+  it("reports invalid calendar dates and excludes them from the observed span", () => {
+    const quality = assessSeries([
+      { date: "2024-02-29", close: 10 },
+      { date: "2024-02-30", close: 11 },
+      { date: "2024-03-01", close: 12 },
+    ]);
+    assert.deepEqual(quality.invalidDates, ["2024-02-30"]);
+    assert.equal(quality.from, "2024-02-29");
+    assert.equal(quality.to, "2024-03-01");
+  });
+
   it("separates a holiday from a missing weekday", () => {
     const quality = assessSeries(
       [{ date: "2024-01-02", close: 10 }, { date: "2024-01-05", close: 10 }],
