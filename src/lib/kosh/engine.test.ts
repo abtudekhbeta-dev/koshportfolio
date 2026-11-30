@@ -258,6 +258,21 @@ describe("windows and risk", () => {
   });
 });
 
+describe("saneDayPnl", () => {
+  it("keeps a large day move but flags it for split/bonus/bad-tick review", () => {
+    const result = saneDayPnl(100_000, 30);
+    assert.equal(result.abs, 30_000);
+    assert.equal(result.pct, 30);
+    assert.match(result.warn || "", /split|bonus|bad print/i);
+  });
+  it("returns zero and a warning for non-finite inputs", () => {
+    const result = saneDayPnl(Number.NaN, 2);
+    assert.equal(result.abs, 0);
+    assert.equal(result.pct, 0);
+    assert.match(result.warn || "", /unavailable/i);
+  });
+});
+
 describe("formatters", () => {
   it("formats INR and percent, dashes nulls", () => {
     assert.equal(fmtInr(2_50_000), "₹2.50 L");
