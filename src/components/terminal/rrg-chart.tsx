@@ -34,8 +34,8 @@ export function RrgChart({
   onSelect?: (symbol: string) => void;
 }) {
   const hiddenSet = useMemo(() => new Set(hidden || []), [hidden]);
-  const drawn = readings.filter((row) => row.tail.length > 0 && !hiddenSet.has(row.symbol));
-  const auto = useMemo(() => plotDomain(drawn.flatMap((row) => row.tail.map((point) => ({ x: point.rsRatio, y: point.rsMomentum })))), [readings, hidden]);
+  const drawn = useMemo(() => readings.filter((row) => row.tail.length > 0 && !hiddenSet.has(row.symbol)), [readings, hiddenSet]);
+  const auto = useMemo(() => plotDomain(drawn.flatMap((row) => row.tail.map((point) => ({ x: point.rsRatio, y: point.rsMomentum })))), [drawn]);
   const [domain, setDomain] = useState<PlotDomain | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const drag = useRef<{ x: number; y: number; domain: PlotDomain; moved: boolean } | null>(null);
