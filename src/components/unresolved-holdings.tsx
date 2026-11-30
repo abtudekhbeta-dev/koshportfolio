@@ -63,7 +63,7 @@ export function UnresolvedHoldings({
     return () => {
       on = false;
     };
-  }, [names.join("|"), holdings]);
+  }, [names, holdings]);
 
   if (!names.length) return null;
 
