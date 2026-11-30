@@ -76,7 +76,7 @@ export function alignCloses(instrument: ClosePrint[], benchmark: ClosePrint[]): 
     const rejected: { date: string; reason: string }[] = [];
     const seen = new Set<string>();
     for (const row of rows) {
-      if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) {
+      if (!row || !isValidIsoDate(row.date)) {
         rejected.push({ date: String(row?.date ?? ""), reason: `${side} date is not YYYY-MM-DD` });
         continue;
       }
