@@ -220,14 +220,24 @@ function nearest(rows: RrgReading[], at: { x: number; y: number } | null, view: 
 }
 
 function dataAt(node: SVGSVGElement, clientX: number, clientY: number, view: PlotDomain) {
-  const rect = node.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
-  const x = ((clientX - rect.left) / rect.width) * VB_W;
-  const y = ((clientY - rect.top) / rect.height) * VB_H;
-  return {
-    x: view.x0 + ((x - LEFT) / PLOT_W) * (view.x1 - view.x0),
-    y: view.y0 + (1 - (y - TOP) / PLOT_H) * (view.y1 - view.y0),
-  };
+  // Use the SVG's actual transform so pointer coordinates remain correct when
+  // preserveAspectRatio letterboxes the fixed viewBox on wide or tall screens.
+  try {
+    const matrix = node.getScreenCTM();
+    if (!matrix) return null;
+    const point = node.createSVGPoint();
+    point.x = clientX;
+    point.y = clientY;
+    const local = point.matrixTransform(matrix.inverse());
+    const x = local.x;
+    const y = local.y;
+    return {
+      x: view.x0 + ((x - LEFT) / PLOT_W) * (view.x1 - view.x0),
+      y: view.y0 + (1 - (y - TOP) / PLOT_H) * (view.y1 - view.y0),
+    };
+  } catch {
+    return null;
+  }
 }
 
 function arrow(x1: number, y1: number, x2: number, y2: number) {
