@@ -232,7 +232,7 @@ export function TermChart({
   const histDraw = useRef<DrawHist<DrawShape>>(histInit([]));
   useEffect(() => {
     histDraw.current = histInit(drawings[dKey] || EMPTY_SHAPES);
-  }, [dKey]);
+  }, [dKey, drawings]);
 
   useEffect(() => {
     if (chartMode === "price") return;
@@ -495,7 +495,7 @@ export function TermChart({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draft, selectedId, shapes, dKey]);
+  }, [draft, selectedId, shapes, dKey, redoDraw, save, undoDraw]);
 
   const last = shown[n - 1];
   const lastUp = last && last.c >= last.o;
