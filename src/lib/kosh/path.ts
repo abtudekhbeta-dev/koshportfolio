@@ -14,6 +14,7 @@ import type {
   PathHeld,
   PathName,
   PathPack,
+  PathOversell,
   PathPoint,
   PathPriceFact,
   PathSlice,
@@ -54,6 +55,7 @@ function yearFrac(from: string, to: string) {
 function emptyPath(partial: Partial<PathPack> = {}): PathPack {
   return {
     nav: [],
+    oversells: [],
     xirr: null,
     twr: null,
     twrCagr: null,
@@ -460,6 +462,7 @@ export function buildPath(
 
   const lots = new Map<string, Lot[]>();
   const closed: ClosedTrade[] = [];
+  const oversells: PathOversell[] = [];
   const lastPx: Record<string, number> = {};
   const events: PathEvent[] = [];
   const buyLots: (Lot & { remaining: number; id: number })[] = [];
@@ -495,6 +498,7 @@ export function buildPath(
       return;
     }
     let left = t.qty;
+    const availableQty = list.reduce((sum, lot) => sum + lot.qty, 0);
     while (left > 1e-8 && list.length) {
       const lot = list[0];
       const take = Math.min(lot.qty, left);
@@ -525,6 +529,16 @@ export function buildPath(
       if (lot.qty <= 1e-8) list.shift();
     }
     store.set(sym, list.filter((l) => l.qty > 1e-8));
+    if (close && left > 1e-8) {
+      oversells.push({
+        symbol: sym,
+        name: t.name || sym,
+        date: t.date || "",
+        requestedQty: t.qty,
+        availableQty,
+        unmatchedQty: left,
+      });
+    }
   }
 
   for (const day of slice) {
@@ -768,6 +782,7 @@ export function buildPath(
 
   return {
     nav,
+    oversells,
     xirr: xirrFromFlows(flows),
     twr: twrPct,
     twrCagr: twrCagr != null && Number.isFinite(twrCagr) ? twrCagr : null,
