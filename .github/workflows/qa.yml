@@ -26,7 +26,9 @@ jobs:
         run: npm ci
       - name: Type check
         run: npm run typecheck
-      - name: Unit tests
-        run: npm test
+      - name: Script tests
+        run: node --test 'scripts/**/*.test.mjs'
+      - name: App domain tests
+        run: node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/auth/gate-identity.test.ts src/lib/kosh/*.test.ts
       - name: Lint
         run: npm run lint
