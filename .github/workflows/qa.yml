@@ -7,6 +7,10 @@ on:
     branches: ["qa/**"]
   workflow_dispatch:
 
+concurrency:
+  group: kosh-qa-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
