@@ -160,7 +160,7 @@ export function NewsAlertSetup({
           ),
       },
     });
-  }, [items, mine?.scope, label]);
+  }, [items, mine, scope, label, subs]);
 
   function subscribe() {
     const row: Sub = { scope, channel, dest: dest.trim(), seen: Math.max(0, ...items.map((x) => x.ts || 0)) };
