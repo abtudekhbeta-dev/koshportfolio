@@ -43,7 +43,12 @@ jobs:
       - name: Dependency audit
         id: audit
         continue-on-error: true
-        run: npm audit --audit-level=high
+        run: |
+          set +e
+          npm audit --json > audit-report.json
+          audit_status=$?
+          node -e 'const r=require("./audit-report.json"); console.log("Audit totals:",JSON.stringify(r.metadata?.vulnerabilities||{})); for (const [name,v] of Object.entries(r.vulnerabilities||{})) if (["high","critical"].includes(v.severity)) console.log(name+": "+v.severity+"; fixAvailable="+JSON.stringify(v.fixAvailable)+"; advisories="+v.via.filter(x=>typeof x==="object").map(x=>x.title).join(" | "))'
+          exit $audit_status
       - name: Report results
         if: always()
         run: |
