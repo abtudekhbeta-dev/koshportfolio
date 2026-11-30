@@ -490,7 +490,7 @@ export async function fetchDeepFundamentals(symbol: string): Promise<{ fund: Fun
   const cached = deepCache.get(bare);
   if (cached && Date.now() - cached.at < DEEP_TTL) return { fund: cached.fund, sources: cached.sources };
   const sources: string[] = [];
-  let base = (await fetchFundamentals(bare).catch(() => null)) || emptyFund(bare);
+  const base = (await fetchFundamentals(bare).catch(() => null)) || emptyFund(bare);
   if (base.searchId) sources.push("company card");
 
   const extra: Partial<Fundamentals> = {};
@@ -586,7 +586,7 @@ export async function fetchDeepFundamentals(symbol: string): Promise<{ fund: Fun
     /* keep card */
   }
 
-  let fund = applyFormulas(
+  const fund = applyFormulas(
     reconcileFundamentals(base, extra, {
       card: base.searchId ? "Company card" : "Structured provider",
       filing: "NSE filing",
