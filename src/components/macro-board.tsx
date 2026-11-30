@@ -91,7 +91,7 @@ export function EventCalendar({ compact, symbols }: { compact?: boolean; symbols
       return want.includes(String(r.symbol || "").toUpperCase().replace(/\.(NS|BO)$/i, ""));
     });
     return [...filtered].sort((a, b) => compareIstDate(a.date, b.date));
-  }, [q.data, filter, symbols?.join(",")]);
+  }, [q.data, filter, symbolKey]);
   const shown = compact ? rows.slice(0, 12) : rows.slice(0, 24);
 
   return (
