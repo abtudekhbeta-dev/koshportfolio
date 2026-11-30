@@ -39,7 +39,7 @@ export function parsePeriod(period: string): { y: number; m: number; t: number }
     const y = year2(Number(fy[1]));
     return { y, m: 3, t: y * 100 + 3 };
   }
-  const mon = s.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*['’′-?\s*(\d{2}|\d{4})$/i);
+  const mon = s.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*['’′-]?\s*(\d{2}|\d{4})$/i);
   if (mon) {
     const m = MON[mon[1].slice(0, 3).toLowerCase()];
     const y = year2(Number(mon[2]));
