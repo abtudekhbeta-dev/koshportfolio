@@ -113,7 +113,7 @@ export function ClassicOverview() {
     staleTime: liveSession ? 30_000 : 10 * 60_000,
     refetchInterval: () => visiblePoll(60_000, 5 * 60_000, isIstSession()),
   });
-  const screenRows = screen.data?.rows || [];
+  const screenRows = useMemo(() => screen.data?.rows || [], [screen.data?.rows]);
   const activeList = watchlists.find((l) => l.id === (listId || activeWatchId)) || watchlists[0];
   const membershipKey = `${bookId}|${activeList?.id || ""}|${ports
     .map((p) => p.id + ":" + p.holdings.map((h) => `${h.symbol}:${h.qty}`).join(","))
@@ -125,7 +125,7 @@ export function ClassicOverview() {
         bookId,
         watchSymbols: activeList?.symbols || [],
       }).map((r) => r.symbol),
-    [membershipKey],
+    [ports, bookId, activeList?.symbols],
   );
   const [focus, setFocus] = useState<string[]>([]);
   const upSeed = useMemo(() => applyScreen(screenRows, "up").slice(0, 12), [screenRows]);
@@ -139,7 +139,7 @@ export function ClassicOverview() {
         downSeed.map((r) => r.symbol),
         stocksView === "heat" ? 80 : 56,
       ),
-    [focus.join(","), universe.join(","), upSeed, downSeed, stocksView],
+    [focus, universe, upSeed, downSeed, stocksView],
   );
   const quotes = useQuery({
     queryKey: ["live-tape", liveSyms.join(",")],
@@ -158,7 +158,7 @@ export function ClassicOverview() {
         screens: screenRows,
         quotes: quotes.data || [],
       }),
-    [membershipKey, screenRows, quotes.data],
+    [ports, bookId, activeList?.symbols, screenRows, quotes.data],
   );
   const filtered = useMemo(() => filterBoard(priced, { tab, q, dir, membership }), [priced, tab, q, dir, membership]);
   const sorted = useMemo(() => sortEntities(filtered, sort.key, sort.dir), [filtered, sort]);
@@ -166,10 +166,11 @@ export function ClassicOverview() {
   const shown = view.rows;
   const pageSymbols = shown.map((r) => r.symbol);
   const quoteFocus = stocksView === "heat" ? sorted.map((r) => r.symbol).slice(0, 72) : pageSymbols;
+  const quoteFocusKey = quoteFocus.join(",");
   useEffect(() => {
-    const next = quoteFocus.join(",");
-    setFocus((cur) => (cur.join(",") === next ? cur : quoteFocus));
-  }, [quoteFocus.join(",")]);
+    const next = quoteFocusKey ? quoteFocusKey.split(",") : [];
+    setFocus((cur) => (cur.join(",") === quoteFocusKey ? cur : next));
+  }, [quoteFocusKey]);
   const news = useQuery({
     queryKey: ["news", "NIFTY", "market"],
     queryFn: () => apiNews("NIFTY", "Nifty Sensex Indian stock market"),
