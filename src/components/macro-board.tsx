@@ -81,7 +81,7 @@ const STATUS: Record<string, string> = {
 export function EventCalendar({ compact, symbols }: { compact?: boolean; symbols?: string[] }) {
   const q = useQuery({ queryKey: ["macro"], queryFn: apiMacro, staleTime: 20 * 60 * 1000 });
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
-  const symbolKey = (symbols || []).map((s) => s.toUpperCase().replace(/\\.(NS|BO)$/i, "")).join(",");
+  const symbolKey = (symbols || []).map((s) => s.toUpperCase().replace(/\.(NS|BO)$/i, "")).join(",");
   const rows = useMemo(() => {
     const wantKey = symbolKey;
     const list = q.data?.results || [];
