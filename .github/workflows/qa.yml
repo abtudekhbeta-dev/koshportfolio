@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: kosh-qa-${{ github.head_ref || github.ref_name }}
+  group: kosh-qa-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
