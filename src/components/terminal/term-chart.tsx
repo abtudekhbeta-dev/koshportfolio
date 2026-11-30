@@ -230,9 +230,11 @@ export function TermChart({
   const move = useRef<{ id: string; mode: HitMode; x: number; y: number; t: number; py: number } | null>(null);
   const clicks = useRef(0);
   const histDraw = useRef<DrawHist<DrawShape>>(histInit([]));
+  const drawingsRef = useRef(drawings);
+  drawingsRef.current = drawings;
   useEffect(() => {
-    histDraw.current = histInit(drawings[dKey] || EMPTY_SHAPES);
-  }, [dKey, drawings]);
+    histDraw.current = histInit(drawingsRef.current[dKey] || EMPTY_SHAPES);
+  }, [dKey]);
 
   useEffect(() => {
     if (chartMode === "price") return;
