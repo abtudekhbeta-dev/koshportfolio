@@ -44,3 +44,7 @@ Workflow run `46343237511` (commit `f626775`) passed TypeScript, 195 script test
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
+
+
+## Build/version identification
+A discreet fixed-corner build stamp is rendered globally. It shows a build-time IST timestamp and a version derived from that timestamp; the short commit identifier is populated from common CI commit environment variables when available, otherwise it displays `local`. Hover/tap the stamp for the full timestamp and metadata. This helps confirm a fresh sync/build in Grok, but the timestamp alone identifies the build time, not the exact source commit when the platform does not expose a commit SHA.
