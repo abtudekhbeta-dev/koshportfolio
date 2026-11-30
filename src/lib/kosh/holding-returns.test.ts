@@ -43,6 +43,26 @@ describe("holdingReturn", () => {
     assert.ok(r.vsNifty != null && r.vsNifty > 0);
     assert.equal(r.contrib, 30);
   });
+  it("aligns stock and benchmark to their last common session", () => {
+    const stock = bars("2025-01-01", 100, 20, 0.01);
+    const nifty = bars("2025-01-01", 100, 19, 0.005);
+    const asOf = Date.parse("2025-01-20T00:00:00Z");
+    const r = holdingReturn({
+      date: "2025-01-01",
+      avg: 100,
+      qty: 1,
+      px: stock.at(-1)!.c,
+      value: stock.at(-1)!.c,
+      unreal: stock.at(-1)!.c - 100,
+      unrealPct: 0,
+      bars: stock,
+      niftyBars: nifty,
+      asOf,
+    });
+    const commonStock = (stock[18].c / stock[0].c - 1) * 100;
+    const commonNifty = (nifty[18].c / nifty[0].c - 1) * 100;
+    assert.ok(Math.abs((r.vsNifty ?? 0) - (commonStock - commonNifty)) < 1e-9);
+  });
   it("compares market-price return with the index over the same dates, not broker cost basis", () => {
     const stock = bars("2025-01-15", 100, 20, 0.01);
     const nifty = bars("2025-01-15", 100, 20, 0.005);
