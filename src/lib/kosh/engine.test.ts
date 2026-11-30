@@ -10,6 +10,7 @@ import {
   sliceNav,
   toIndexed,
   windowReturn,
+  ytdReturn,
   fmtInr,
   fmtPct,
   fmtTapePx,
@@ -131,6 +132,17 @@ describe("windows and risk", () => {
     assert.equal(max.length, mix.nav.length);
     const y1 = sliceNav(mix.nav, "1Y");
     assert.ok(y1.length < max.length);
+  });
+
+  it("YTD includes the first trading-session move by using the prior year-end close", () => {
+    const nav = [
+      { t: Date.UTC(2025, 11, 31) / 1000, day: "2025-12-31", port: 100, bench: 200, covered: 1, names: 1, wAvail: 1 },
+      { t: Date.UTC(2026, 0, 2) / 1000, day: "2026-01-02", port: 110, bench: 210, covered: 1, names: 1, wAvail: 1 },
+      { t: Date.UTC(2026, 0, 9) / 1000, day: "2026-01-09", port: 120, bench: 220, covered: 1, names: 1, wAvail: 1 },
+    ];
+    const result = ytdReturn(nav);
+    assert.ok(Math.abs((result.port ?? 0) - 20) < 1e-9);
+    assert.ok(Math.abs((result.bench ?? 0) - 10) < 1e-9);
   });
 
   it("windowReturn is null when history is too short", () => {
