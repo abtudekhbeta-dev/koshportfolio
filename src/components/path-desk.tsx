@@ -110,6 +110,25 @@ export function PathDesk({
             className={tone(vsNifty)}
           />
         </div>
+        {path.oversells.length > 0 ? (
+          <div className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-[13px]">
+            <p className="font-medium text-amber-700 dark:text-amber-300">
+              {path.oversells.length} sell transaction{path.oversells.length === 1 ? "" : "s"} exceed reconstructed holdings
+            </p>
+            <p className="mt-1 text-muted">
+              These quantities could not be matched to earlier buys, so the path does not invent short positions. Check
+              dates, duplicate trades, or missing buys in the trade file.
+            </p>
+            <ul className="mt-2 space-y-1">
+              {path.oversells.map((item, index) => (
+                <li key={index} className="tabular-nums">
+                  {item.symbol} · {item.date || "undated"} · unmatched {item.unmatchedQty.toLocaleString("en-IN")} of{" "}
+                  {item.requestedQty.toLocaleString("en-IN")} sold
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <section>
