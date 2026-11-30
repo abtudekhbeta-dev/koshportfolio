@@ -153,6 +153,7 @@ export type SeriesQuality = {
   duplicateDates: string[];
   unsorted: boolean;
   invalidCloses: number;
+  invalidDates: string[];
   jumps: { date: string; change: number }[];
   weekdayGaps: string[];
   holidayGaps: string[];
@@ -180,9 +181,15 @@ export function assessSeries(rows: ClosePrint[], holidays: string[] = [], jump =
   const duplicateDates: string[] = [];
   const seen = new Set<string>();
   let invalidCloses = 0;
+  const invalidDates: string[] = [];
   const jumps: { date: string; change: number }[] = [];
   let previous: number | null = null;
   for (const row of ordered) {
+    if (!isValidIsoDate(row.date)) {
+      invalidDates.push(String(row.date));
+      previous = null;
+      continue;
+    }
     if (seen.has(row.date)) duplicateDates.push(row.date);
     seen.add(row.date);
     if (!Number.isFinite(row.close) || row.close <= 0) {
@@ -196,7 +203,7 @@ export function assessSeries(rows: ClosePrint[], holidays: string[] = [], jump =
     }
     previous = row.close;
   }
-  const unique = [...seen].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
+  const unique = [...seen].filter((date) => isValidIsoDate(date)).sort();
   const holidaySet = new Set(holidays);
   const weekdayGaps: string[] = [];
   const holidayGaps: string[] = [];
@@ -220,6 +227,7 @@ export function assessSeries(rows: ClosePrint[], holidays: string[] = [], jump =
     duplicateDates,
     unsorted,
     invalidCloses,
+    invalidDates,
     jumps,
     weekdayGaps,
     holidayGaps,
