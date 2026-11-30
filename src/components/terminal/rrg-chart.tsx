@@ -47,9 +47,9 @@ export function RrgChart({
     const node = svgRef.current;
     if (!node || locked) return;
     const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
       const point = dataAt(node, event.clientX, event.clientY, view);
       if (!point) return;
+      event.preventDefault();
       setDomain(zoomDomain(view, point.x, point.y, event.deltaY > 0 ? 1.12 : 0.88));
     };
     node.addEventListener("wheel", onWheel, { passive: false });
