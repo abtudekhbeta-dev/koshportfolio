@@ -29,7 +29,7 @@ function ValuePage() {
   const [open, setOpen] = useState<string | null>(null);
   const scored = useMemo(() => rankGrowth(q.data?.rows || []), [q.data]);
   const sectors = useMemo(() => ["All", ...new Set(scored.map((row) => row.sector).filter(Boolean))].sort(), [scored]);
-  const watch = new Set((lists.find((row) => row.id === listId)?.symbols || []).map((symbol) => listingId(symbol)));
+  const watch = useMemo(() => new Set((lists.find((row) => row.id === listId)?.symbols || []).map((symbol) => listingId(symbol)), [lists, listId]);
   const rows = useMemo(() => {
     const needle = text.trim().toUpperCase();
     const filtered = scored.filter((row) => {
