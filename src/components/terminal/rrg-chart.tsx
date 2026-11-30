@@ -112,6 +112,10 @@ export function RrgChart({
             const hit = nearest(drawn, dataAt(event.currentTarget, event.clientX, event.clientY, view), view);
             if (hit) onSelect(hit.symbol);
           }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setHover(null);
+          }}
         >
           <defs>
             <clipPath id={clipId}>
@@ -231,6 +235,7 @@ function dataAt(node: SVGSVGElement, clientX: number, clientY: number, view: Plo
     const local = point.matrixTransform(matrix.inverse());
     const x = local.x;
     const y = local.y;
+    if (x < LEFT || x > LEFT + PLOT_W || y < TOP || y > TOP + PLOT_H) return null;
     return {
       x: view.x0 + ((x - LEFT) / PLOT_W) * (view.x1 - view.x0),
       y: view.y0 + (1 - (y - TOP) / PLOT_H) * (view.y1 - view.y0),
