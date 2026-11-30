@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { decideSave, docFingerprint, emptyCloud, mergeCloud, tradeIdentity, unionCloudTrades, withListDrop, withPortfolioDrop, withSymbolDrop, withTradeDrops } from "./cloud-state.ts";
+import { decideSave, docFingerprint, emptyCloud, mergeCloud, tradeIdentity, unionCloudTrades, withAlertDrop, withListDrop, withNoteDrop, withPortfolioDrop, withSymbolDrop, withTradeDrops } from "./cloud-state.ts";
 import type { TradeLine } from "./types.ts";
 
 function port(id: string, trades: TradeLine[], updatedAt = 0) {
@@ -86,6 +86,42 @@ describe("cloud identity", () => {
     const merged = mergeCloud(local, remote);
     assert.equal(merged.doc.watchlists.find((w) => w.id === "gone"), undefined);
     assert.deepEqual(merged.doc.watchlists.find((w) => w.id === "main")?.symbols, ["TCS"]);
+  });
+
+  it("keeps alerts and notes that exist on only one device", () => {
+    const local = emptyCloud();
+    local.portfolios = [port("p1", [])];
+    local.alerts = [{ id: "local-alert", symbol: "TCS", name: "TCS", price: 1, dir: "above", createdAt: 10 }];
+    local.journal = [{ id: "local-note", symbol: "TCS", note: "here", setup: "", price: 1, at: 10 }];
+    const remote = emptyCloud();
+    remote.portfolios = [port("p1", [])];
+    remote.alerts = [{ id: "remote-alert", symbol: "INFY", name: "INFY", price: 2, dir: "below", createdAt: 12 }];
+    remote.journal = [{ id: "remote-note", symbol: "INFY", note: "there", setup: "", price: 2, at: 12 }];
+    const merged = mergeCloud(local, remote);
+    assert.deepEqual(merged.doc.alerts.map((row) => row.id).sort(), ["local-alert", "remote-alert"]);
+    assert.deepEqual(merged.doc.journal.map((row) => row.id).sort(), ["local-note", "remote-note"]);
+  });
+
+  it("does not restore an alert or a note deleted on this device", () => {
+    const local = emptyCloud();
+    local.drops = withNoteDrop(withAlertDrop(undefined, "gone-alert", 50), "gone-note", 50);
+    const remote = emptyCloud();
+    remote.alerts = [{ id: "gone-alert", symbol: "TCS", name: "TCS", price: 1, dir: "above", createdAt: 10 }];
+    remote.journal = [{ id: "gone-note", symbol: "TCS", note: "x", setup: "", price: 1, at: 10 }];
+    const merged = mergeCloud(local, remote);
+    assert.equal(merged.doc.alerts.length, 0);
+    assert.equal(merged.doc.journal.length, 0);
+    const again = mergeCloud(merged.doc, remote);
+    assert.equal(again.doc.alerts.length, 0);
+  });
+
+  it("keeps the newer alert when both devices edited it", () => {
+    const local = emptyCloud();
+    local.alerts = [{ id: "a", symbol: "TCS", name: "TCS", price: 20, dir: "above", createdAt: 30 }];
+    const remote = emptyCloud();
+    remote.alerts = [{ id: "a", symbol: "TCS", name: "TCS", price: 10, dir: "above", createdAt: 5 }];
+    const merged = mergeCloud(local, remote);
+    assert.equal(merged.doc.alerts[0]?.price, 20);
   });
 
   it("treats three identical saves as one revision", () => {

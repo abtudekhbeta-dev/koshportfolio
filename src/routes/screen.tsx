@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { CompleteMissing } from "@/components/complete-missing";
 import { LiquidityDesk } from "@/components/liquidity-desk";
+import { TrendDesk } from "@/components/trend-desk";
 import { Button } from "@/components/ui/button";
 import { AIButton } from "@/components/ui/ai-button";
 import { apiScreenBuild, apiScreener, apiScreenerDeep } from "@/lib/kosh/api";
@@ -58,7 +59,7 @@ function ScreenPage() {
   const [cols, setCols] = useState<Record<string, boolean>>({});
   const [marketRows, setMarketRows] = useState<Record<string, ScreenRow>>({});
   const [marketChecked, setMarketChecked] = useState<Record<string, string[]>>({});
-  const [lane, setLane] = useState<"quality" | "liquidity">("quality");
+  const [lane, setLane] = useState<"quality" | "liquidity" | "trend">("quality");
   const saved = useKosh((s) => s.customScreens);
   const saveCustomScreen = useKosh((s) => s.saveCustomScreen);
   const removeCustomScreen = useKosh((s) => s.removeCustomScreen);
@@ -140,7 +141,7 @@ function ScreenPage() {
     <AppShell>
       <div className="kosh-page">
         <h1 className="text-[28px] font-semibold tracking-tight">Screener</h1>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2" role="tablist" aria-label="Screener kind">
+        <div className="mt-3 grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Screener kind">
           <button
             type="button"
             role="tab"
@@ -163,9 +164,22 @@ function ScreenPage() {
             <div className="mt-0.5 text-[15px] font-semibold">Liquidity and failed breaks</div>
             <p className="mt-1 text-[12px] text-muted">Swings that break and close back. No AI. A finished scan stays for 10 bars of that timeframe.</p>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={lane === "trend"}
+            onClick={() => setLane("trend")}
+            className={cn("rounded-lg bg-surface p-3 text-left shadow-[var(--shadow-border)]", lane === "trend" && "ring-1 ring-accent")}
+          >
+            <div className="text-[10px] tracking-[0.08em] text-subtle uppercase">Daily structure</div>
+            <div className="mt-0.5 text-[15px] font-semibold">Trend template</div>
+            <p className="mt-1 text-[12px] text-muted">50, 150 and 200-session averages, distance from the year range, and return versus Nifty. Thresholds are yours.</p>
+          </button>
         </div>
         {lane === "liquidity" ? (
           <LiquidityDesk onBack={() => setLane("quality")} />
+        ) : lane === "trend" ? (
+          <TrendDesk />
         ) : (
         <>
         <p className="mt-4 max-w-2xl text-sm text-muted">

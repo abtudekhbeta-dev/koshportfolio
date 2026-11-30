@@ -9,6 +9,7 @@ import { MixNudge } from "@/components/mix-nudge";
 import { NewsBoard } from "@/components/news-board";
 import { PulseDesk } from "@/components/note-desk";
 import { MarketFlowsGlance } from "@/components/terminal/market-flows";
+import { IndexStructure } from "@/components/terminal/index-structure";
 import { apiFastPrints, apiNews, apiScreener, apiTape } from "@/lib/kosh/api";
 import { sectorIndex } from "@/lib/kosh/benchmarks";
 import { fmtPct, fmtPx } from "@/lib/kosh/engine";
@@ -16,6 +17,7 @@ import { instrumentKind, terminalSearch } from "@/lib/kosh/instrument-nav";
 import { overlayQuotes, pickLiveSymbols } from "@/lib/kosh/live-overlay";
 import { isIstSession } from "@/lib/kosh/market-hours";
 import { shortFresh, tapeFreshness, visiblePoll } from "@/lib/kosh/market-data";
+import { marketBrief } from "@/lib/kosh/market-brief";
 import { applyScreen, sectorPulse } from "@/lib/kosh/screens";
 import { cycleSort, sortEntities, sortGlyph, type SortDir } from "@/lib/kosh/kosh-table";
 import { useKosh } from "@/lib/store";
@@ -169,6 +171,21 @@ export function MarketOverview() {
     .sort((a, b) => a.changePct - b.changePct)
     .slice(0, 8);
   const green = rows.filter((r) => r.changePct >= 0).length;
+  const priced = rows.filter((r) => r.price > 0 && Number.isFinite(r.changePct));
+  const tapeRows = tape.data || [];
+  const niftyRow = tapeRows.find((row) => row.symbol === "^NSEI" || /nifty 50/i.test(row.label));
+  const bankRow = tapeRows.find((row) => row.symbol === "^NSEBANK" || /nifty bank/i.test(row.label));
+  const rankedSectors = sectors.filter((row) => row.n >= 3);
+  const brief = marketBrief({
+    universe: "Names on the screener with a price",
+    advancing: priced.filter((row) => row.changePct > 0).length,
+    declining: priced.filter((row) => row.changePct < 0).length,
+    unchanged: priced.filter((row) => row.changePct === 0).length,
+    niftyPct: niftyRow && niftyRow.price > 0 ? niftyRow.changePct : null,
+    bankPct: bankRow && bankRow.price > 0 ? bankRow.changePct : null,
+    strongest: rankedSectors[0] ? { name: rankedSectors[0].sector, pct: rankedSectors[0].avg, n: rankedSectors[0].n } : null,
+    weakest: rankedSectors.length > 1 ? { name: rankedSectors[rankedSectors.length - 1].sector, pct: rankedSectors[rankedSectors.length - 1].avg, n: rankedSectors[rankedSectors.length - 1].n } : null,
+  });
   const fresh = tape.data?.some((row) => row.price > 0)
     ? tapeFreshness(tape.data, isIstSession())
     : {
@@ -252,6 +269,8 @@ export function MarketOverview() {
         </div>
       </section>
 
+      <IndexStructure />
+
       {ports.some((p) => p.holdings.length) ? (
         <section className="min-w-0 rounded-lg bg-surface p-4 shadow-[var(--shadow-border)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,10 +344,17 @@ export function MarketOverview() {
 
       <section className="rounded-lg bg-surface p-4 shadow-[var(--shadow-border)]">
         <h2 className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Breadth</h2>
-        <p className="mt-1 text-[12px] text-subtle">Advancing vs declining names on the screen. Blank if the screen has not loaded.</p>
+        <p className="mt-1 text-[12px] text-subtle">Advancing versus declining names on the screener. This is not an exchange advance/decline feed. Unchanged names are not counted as advances in the sentences below.</p>
         <div className="mt-3">
           {rows.length ? <BreadthBar green={green} n={rows.length} /> : <p className="text-[13px] text-muted">Breadth fills once the screen is in.</p>}
         </div>
+        {priced.length ? (
+          <div className="mt-3 text-[13px] leading-relaxed">
+            <p>{brief.facts}</p>
+            <p className="mt-1 text-muted">{brief.reading}</p>
+            <p className="mt-1 text-[11px] text-subtle">Reading of these counts. Not a forecast.</p>
+          </div>
+        ) : null}
         <div className="mt-4">
           <MarketTempCard rows={liveRows} focus={portSyms.length ? portSyms : watchSyms} />
         </div>

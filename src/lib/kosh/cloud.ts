@@ -96,11 +96,23 @@ export const saveCloudState = createServerFn({ method: "POST" })
     const next = decision.rev;
     const payload = JSON.stringify(data.doc);
     if (!rows.length) {
-      await sql`
+      const inserted = await sql<{ rev: number }>`
         insert into kosh_state (user_id, rev, payload, updated_at)
         values (${context.userId}, ${next}, ${payload}, now())
+        on conflict (user_id) do nothing
+        returning rev
       `;
-      return { ok: true as const, conflict: false as const, rev: next };
+      if (!inserted.length) {
+        const again = await sql<StateRow>`select rev, payload from kosh_state where user_id = ${context.userId}`;
+        let doc = emptyCloud();
+        try {
+          doc = sanitizeForCloud({ ...emptyCloud(), ...JSON.parse(again[0]?.payload || "{}") });
+        } catch {
+          doc = emptyCloud();
+        }
+        return { ok: false as const, conflict: true as const, rev: Number(again[0]?.rev) || 0, doc };
+      }
+      return { ok: true as const, conflict: false as const, rev: Number(inserted[0].rev) || next };
     }
     const updated = await sql<{ rev: number }>`
       update kosh_state

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ema, rsi, sma } from "./ohlc.ts";
 import { compilePine, highlightPine, matchingBracket, pineVersion, runPine, PINE_UNSUPPORTED } from "./pine.ts";
-import { loadPineActive, loadPineLibrary, savePineActive, savePineLibrary } from "./pine-store.ts";
+import { loadPineActive, loadPineLibrary, savePineActive, savePineLibrary, mergePine } from "./pine-store.ts";
 import type { OhlcBar } from "./types.ts";
 
 function bars(n = 40): OhlcBar[] {
@@ -43,6 +43,15 @@ describe("pine subset", () => {
     assert.equal(ran.errors.length, 0);
     const expect = sma(series.map((bar) => bar.c), 5);
     assert.deepEqual(ran.plots[0].values, expect);
+    assert.equal(ran.plots[0].overlay, true);
+    assert.equal(ran.plots[0].color, "#0f766e");
+    const long = bars(4005);
+    const wide = runPine(SMA, long);
+    assert.equal(wide.plots[0].values.length, long.length);
+    assert.equal(wide.plots[0].values[0], null);
+    const tail = sma(long.slice(-4000).map((bar) => bar.c), 5);
+    assert.equal(wide.plots[0].values.at(-1), tail.at(-1));
+    assert.match(wide.warnings[0] || "", /4000/);
     const prev = runPine(`//@version=5\nindicator("P", overlay=true)\nplot(close[1], "Prev")\n`, series);
     assert.equal(prev.plots[0].values[0], null);
     assert.equal(prev.plots[0].values[1], series[0].c);
@@ -53,6 +62,7 @@ describe("pine subset", () => {
     const closes = series.map((bar) => bar.c);
     const ran = runPine(`//@version=5\nindicator("R", overlay=false)\nplot(ta.rsi(close, 14), "RSI")\n`, series);
     assert.deepEqual(ran.plots[0].values, rsi(closes, 14));
+    assert.equal(ran.plots[0].overlay, false);
     const cross = runPine(`//@version=6\nindicator("C", overlay=false)\nplot(ta.crossover(ta.ema(close, 3), ta.ema(close, 8)), "Cross")\n`, series);
     const fast = ema(closes, 3);
     const slow = ema(closes, 8);
@@ -85,5 +95,19 @@ describe("pine subset", () => {
     assert.equal(loadPineLibrary(read)[0].source.includes("ta.sma"), true);
     assert.equal(matchingBracket("plot(close)", 4), 10);
     assert.equal(highlightPine("plot(close)").some((part) => part.kind === "key"), true);
+  });
+
+  it("keeps a script that exists on only one device and honours a newer delete", () => {
+    const merged = mergePine(
+      { scripts: [{ id: "a", name: "A", source: "indicator(\"A\")\nplot(close)", updatedAt: "2026-02-01T00:00:00.000Z" }], active: ["a"], activeAt: 2, drops: [] },
+      { scripts: [{ id: "b", name: "B", source: "indicator(\"B\")\nplot(close)", updatedAt: "2026-01-01T00:00:00.000Z" }], active: ["b"], activeAt: 1, drops: [] },
+    );
+    assert.deepEqual(merged.scripts.map((row) => row.id).sort(), ["a", "b"]);
+    assert.deepEqual(merged.active, ["a"]);
+    const gone = mergePine(
+      { scripts: [], active: [], activeAt: 0, drops: [{ id: "a", at: "2026-03-01T00:00:00.000Z" }] },
+      { scripts: [{ id: "a", name: "A", source: "indicator(\"A\")\nplot(close)", updatedAt: "2026-02-01T00:00:00.000Z" }], active: ["a"], activeAt: 1, drops: [] },
+    );
+    assert.equal(gone.scripts.length, 0);
   });
 });

@@ -65,3 +65,20 @@ export function rangeQuery(lookback: string, interval: string) {
   const spec = fetchSpec(interval);
   return { ...spec, lookback: lb };
 }
+
+const YAHOO_RANGES = new Set(["1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"]);
+const YAHOO_INTERVALS = new Set(["1m", "2m", "5m", "15m", "30m", "60m", "90m", "1h", "1d", "5d", "1wk", "1mo"]);
+
+/** Rejects a candle request the chart client would not make. Does not fetch. */
+export function validateOhlcQuery(symbol: string, range: string, interval: string): { ok: true; symbol: string; range: string; interval: string } | { ok: false; error: string } {
+  const sym = symbol.trim();
+  if (!sym || sym.length > 32 || !/^[A-Za-z0-9.^&=_-]+$/.test(sym)) return { ok: false, error: "symbol is not a supported ticker" };
+  if (!YAHOO_RANGES.has(range)) return { ok: false, error: "range is not supported" };
+  if (!YAHOO_INTERVALS.has(interval)) return { ok: false, error: "interval is not supported" };
+  if ((interval === "1m" || interval === "2m") && range !== "1d" && range !== "5d") return { ok: false, error: "that range is too long for this interval" };
+  if ((interval === "5m" || interval === "15m" || interval === "30m" || interval === "90m") && range !== "1d" && range !== "5d" && range !== "1mo") {
+    return { ok: false, error: "that range is too long for this interval" };
+  }
+  if ((interval === "60m" || interval === "1h") && (range === "10y" || range === "max")) return { ok: false, error: "that range is too long for this interval" };
+  return { ok: true, symbol: sym, range, interval };
+}

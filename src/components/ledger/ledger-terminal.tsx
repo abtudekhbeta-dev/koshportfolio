@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -59,6 +59,8 @@ import { clampWatchWidth, placeMenu } from "@/lib/kosh/ledger-chrome";
 import { LedgerChart } from "./ledger-chart";
 import { LedgerImportDialog } from "./ledger-import-dialog";
 import { LedgerWatch } from "./ledger-watch";
+import { PineDock } from "@/components/terminal/pine-editor";
+import type { PinePlot } from "@/lib/kosh/pine";
 import "./ledger-terminal.css";
 
 const route = getRouteApi("/markets");
@@ -130,6 +132,9 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
   const [notice, setNotice] = useState("");
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [mobileWatch, setMobileWatch] = useState(false);
+  const [pineOpen, setPineOpen] = useState(false);
+  const [pinePlots, setPinePlots] = useState<PinePlot[]>([]);
+  const onPine = useCallback((plots: PinePlot[]) => setPinePlots(plots), []);
   const [narrow, setNarrow] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<{ symbol: string; name: string; exch: string }[]>([]);
@@ -587,7 +592,7 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
           ))}
         </div>
         <span className="lt-sep" />
-        <div className="lt-bar">
+        <div className="lt-bar lt-tools">
           <Tip text="Chart type">
             <button type="button" aria-expanded={menu === "type"} aria-haspopup="menu" onClick={(e) => openMenu("type", e.currentTarget)}>
               {layout.chartType === "candle" ? "Candles" : layout.chartType === "bar" ? "Bars" : layout.chartType === "line" ? "Line" : "Area"}
@@ -601,6 +606,20 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
           <Tip text="Indicators">
             <button type="button" aria-expanded={menu === "indicators"} aria-haspopup="menu" onClick={(e) => openMenu("indicators", e.currentTarget)}>
               Indicators
+            </button>
+          </Tip>
+          <Tip text="Pine Script editor. A documented subset, not full TradingView Pine.">
+            <button
+              type="button"
+              aria-pressed={pineOpen}
+              aria-label="Pine Editor"
+              onClick={() => {
+                setPineOpen((open) => !open);
+                setMobileWatch(false);
+              }}
+              style={{ whiteSpace: "nowrap", flex: "none" }}
+            >
+              Pine Editor
             </button>
           </Tip>
           <Tip text={layout.logScale ? "Logarithmic scale" : "Linear scale"}>
@@ -907,6 +926,7 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
                 magnet={layout.magnet}
                 theme={theme}
                 pen={pen}
+                pinePlots={pinePlots}
               />
             ) : (
               <div className="lt-chart" data-ledger-chart data-bars="0" />
@@ -1039,6 +1059,7 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
               </div>
             ) : null}
           </div>
+          <PineDock bars={plot.bars} onPlots={onPine} open={pineOpen} onOpenChange={setPineOpen} toggle={false} />
           <footer className="lt-foot">
             <span>
               {spec.label}
@@ -1084,6 +1105,9 @@ export function LedgerTerminal({ host = "overlay" }: { host?: "overlay" | "embed
         </button>
         <button type="button" onClick={() => setMobileWatch(true)}>
           Watch
+        </button>
+        <button type="button" aria-pressed={pineOpen} onClick={() => { setPineOpen((open) => !open); setMobileWatch(false); }}>
+          Pine Editor
         </button>
         <Link to="/markets" search={{ view: "overview" }}>
           Overview

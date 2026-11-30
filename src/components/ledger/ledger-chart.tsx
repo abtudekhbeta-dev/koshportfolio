@@ -25,6 +25,7 @@ import { FIB_RATIOS, fibPrice, hitDraw, logicalFromTime, rayEnd, timeFromLogical
 import { magnetPrice } from "@/lib/kosh/draw-hit";
 import type { DrawDash, DrawKind, LedgerDraw, LedgerInd } from "@/lib/kosh/ledger-layout";
 import type { LedgerChartType, LedgerTool } from "@/lib/kosh/ledger-spec";
+import type { PinePlot } from "@/lib/kosh/pine";
 import { seriesScaleMode, volumePaneHeights } from "@/lib/kosh/chart-scale";
 import { ledgerChrome, type LedgerTheme } from "@/lib/kosh/ledger-chrome";
 import {
@@ -105,6 +106,26 @@ function lineData(points: Point[], values: (number | null)[]) {
   return out;
 }
 
+/** Pine values follow the candle array. The chart collapses a repeated timestamp and keeps the later bar. */
+function valuesOnPoints(bars: OhlcBar[], intra: boolean, values: (number | null)[]): (number | null)[] {
+  const out: (number | null)[] = [];
+  const index = new Map<string, number>();
+  for (let i = 0; i < bars.length; i++) {
+    const time = chartTime(bars[i].t, intra);
+    const key = typeof time === "number" ? String(time) : `${time.year}-${time.month}-${time.day}`;
+    const raw = i < values.length ? values[i] : null;
+    const value = raw != null && Number.isFinite(raw) ? raw : null;
+    const at = index.get(key);
+    if (at == null) {
+      index.set(key, out.length);
+      out.push(value);
+    } else out[at] = value;
+  }
+  return out;
+}
+
+const NO_PINE: PinePlot[] = [];
+
 function shiftDraw(origin: LedgerDraw, part: HitPart, start: DataPoint, now: DataPoint): LedgerDraw {
   const dt = now.t - start.t;
   const dp = now.p - start.p;
@@ -141,6 +162,7 @@ export function LedgerChart({
   magnet,
   theme,
   pen,
+  pinePlots = NO_PINE,
 }: {
   bars: OhlcBar[];
   intra: boolean;
@@ -161,6 +183,7 @@ export function LedgerChart({
   magnet?: "off" | "weak" | "strong";
   theme: LedgerTheme;
   pen: { color: string; width: number; dash: DrawDash };
+  pinePlots?: PinePlot[];
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -475,6 +498,29 @@ export function LedgerChart({
         }
       }
     }
+    for (const plot of pinePlots) {
+      const values = valuesOnPoints(bars, intra, plot.values);
+      const color = plot.color || "#0f766e";
+      if (plot.overlay) {
+        const series = chart.addSeries(LineSeries, {
+          color,
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: true,
+        });
+        series.setData(lineData(points, values));
+      } else {
+        const index = pane;
+        pane += 1;
+        const series = chart.addSeries(
+          LineSeries,
+          { color, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, priceScaleId: "right" },
+          index,
+        );
+        series.setData(lineData(points, values));
+        linearScales.push(series);
+      }
+    }
     for (const series of linearScales) {
       const mode = seriesScaleMode("volume", logScale) === "logarithmic" ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal;
       series.priceScale().applyOptions({ mode, borderColor: paint.border });
@@ -485,7 +531,7 @@ export function LedgerChart({
       applied.current = viewNonce;
     } else if (logical) chart.timeScale().setVisibleLogicalRange(logical);
     setFrame((n) => n + 1);
-  }, [points, chartType, indicators, intra, range, viewNonce, alive, theme]);
+  }, [points, chartType, indicators, intra, range, viewNonce, alive, theme, pinePlots, bars]);
 
   useEffect(() => {
     const price = priceRef.current;
@@ -732,6 +778,8 @@ export function LedgerChart({
       data-bars={bars.length}
       data-tool={tool}
       data-drawing={tool !== "cursor" && tool !== "crosshair" ? "1" : "0"}
+      data-pine-count={pinePlots.length}
+      data-pine-overlay={pinePlots.filter((plot) => plot.overlay).length}
       data-chart-bg={chrome.background}
       style={{ background: chrome.background }}
       onContextMenuCapture={(e) => {
@@ -854,6 +902,26 @@ export function LedgerChart({
                   {row.label} {hoverIdx >= 0 ? valueAt(bars, indicators.find((item) => item.id === row.id), hoverIdx, intra) : row.value}
                 </span>
               ))}
+              {pinePlots.map((plot, index) => {
+                const at = hoverIdx >= 0 ? hoverIdx : plot.values.length - 1;
+                let last: number | null = at >= 0 && at < plot.values.length ? plot.values[at] : null;
+                if (last == null || !Number.isFinite(last)) {
+                  for (let i = Math.min(at, plot.values.length - 1); i >= 0; i--) {
+                    const value = plot.values[i];
+                    if (value != null && Number.isFinite(value)) {
+                      last = value;
+                      break;
+                    }
+                  }
+                }
+                return (
+                  <span key={`${plot.title}-${index}`} data-pine-legend={plot.title} style={{ color: plot.color || "#0f766e", marginRight: 10 }}>
+                    {plot.title}
+                    {plot.overlay ? "" : " pane"}{" "}
+                    {last == null || !Number.isFinite(last) ? "—" : last.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                );
+              })}
             </div>
           </>
         ) : (

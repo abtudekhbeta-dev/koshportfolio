@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fmtPx } from "@/lib/kosh/engine";
 import { COLUMN_LABEL, NUMERIC_COLUMNS, columnFilterActive, sortHits, type ColumnId, type HitFilter, type SortDir, type SortKey, type TableHit } from "@/lib/kosh/liquidity-table";
 import { cn } from "@/lib/utils";
@@ -72,6 +72,7 @@ export function ResultTable({
   onWatch,
   onPortfolio,
   onCompare,
+  detail,
 }: {
   title: string;
   hint: string;
@@ -90,6 +91,7 @@ export function ResultTable({
   onWatch: (hit: TableHit) => void;
   onPortfolio: (hit: TableHit) => void;
   onCompare: (hit: TableHit) => void;
+  detail?: ReactNode;
 }) {
   const [more, setMore] = useState(40);
   const shown = sortHits(rows, sortKey, sortDir).slice(0, more);
@@ -102,7 +104,7 @@ export function ResultTable({
       </div>
       {!rows.length ? <p className="mt-1 text-[12px] text-muted">None in this group.</p> : null}
       {shown.length ? (
-        <div className="mt-1 max-h-[70vh] overflow-auto">
+        <div className={cn("mt-1", selected ? "" : "max-h-[70vh] overflow-auto")}>
           <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-[12px]">
             <thead className="text-[10px] tracking-[0.06em] text-subtle uppercase">
               <tr>
@@ -129,7 +131,7 @@ export function ResultTable({
             </thead>
             <tbody>
               {shown.map((hit) => (
-                <tr key={hit.id} className={cn("border-t border-border", selected === hit.id && "bg-accent/10")}>
+                <tr key={hit.id} data-liq-row={hit.id} className={cn("border-t border-border", selected === hit.id && "bg-accent/10")}>
                   {cols.map((id) => (
                     <td key={id} className={cn("border-t border-border py-1.5 pr-2 align-top", id === "name" && "sticky left-0 bg-bg", NUMERIC_COLUMNS.has(id) && "text-right font-mono tabular", id === "direction" && (hit.direction === "bull" ? "text-up" : "text-down"))}>
                       {id === "name" ? (
@@ -155,6 +157,7 @@ export function ResultTable({
               ))}
             </tbody>
           </table>
+          {detail ? <div className="mt-2 lg:hidden">{detail}</div> : null}
         </div>
       ) : null}
       {rows.length > shown.length ? (

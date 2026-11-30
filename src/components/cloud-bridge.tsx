@@ -3,6 +3,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { loadCloudState, saveCloudState } from "@/lib/kosh/cloud";
 import { docFingerprint, mergeCloud, sanitizeForCloud, type CloudDoc } from "@/lib/kosh/cloud-state";
 import { ackSave, beginSave, failSave } from "@/lib/kosh/outbox";
+import { onSyncRequest } from "@/lib/kosh/sync-bus";
 import { useSyncStatus } from "@/lib/kosh/sync-status";
 import { useKosh } from "@/lib/store";
 
@@ -15,9 +16,12 @@ export function CloudBridge() {
   const setSync = useSyncStatus((s) => s.set);
   const ready = useRef(false);
   const rev = useRef(0);
+  const sent = useRef("");
   const timer = useRef<number>(0);
   const poll = useRef<number>(0);
   const saving = useRef(false);
+  const again = useRef(false);
+  const cycleRef = useRef<(manual: boolean) => void>(() => {});
 
   useEffect(() => {
     ready.current = false;
@@ -26,19 +30,25 @@ export function CloudBridge() {
       setSync({ state: "local", detail: "On this device" });
       return;
     }
-    let cancelled = false;
+    let dead = false;
 
-    async function commit(doc: CloudDoc, baseRev: number): Promise<boolean> {
-      const pending = beginSave(docFingerprint(doc));
-      const sent = { ...doc, mutationId: pending.id };
-      setSync({ state: "syncing", detail: pending.attempts ? "Retrying a queued save…" : "Saving…" });
+    async function push(doc: CloudDoc, base: number, depth = 0): Promise<boolean> {
+      if (dead) return false;
+      if (depth > 2) {
+        setSync({ state: "failed", detail: "Sync failed after another device kept changing the account." });
+        return false;
+      }
+      const fp = docFingerprint(doc);
+      const pending = beginSave(fp);
+      setSync({ state: depth ? "conflict" : "syncing", detail: depth ? "Merging the other device…" : "Saving…" });
       try {
-        const saved = await saveCloudState({ data: { baseRev, doc: sent } });
-        if (cancelled) return false;
+        const saved = await saveCloudState({ data: { baseRev: base, doc: { ...doc, mutationId: pending.id } } });
+        if (dead) return false;
         if (saved.ok) {
           ackSave(pending.id);
           rev.current = saved.rev;
-          const over = sent.omitted && Object.values(sent.omitted).some((n) => (n || 0) > 0);
+          sent.current = fp;
+          const over = doc.omitted && Object.values(doc.omitted).some((n) => (n || 0) > 0);
           setSync({
             state: over ? "attention" : "synced",
             detail: over ? "Part of this account is over the sync limit and was not uploaded." : "Synced",
@@ -46,107 +56,98 @@ export function CloudBridge() {
           });
           return true;
         }
-        if (saved.conflict) {
+        if (saved.conflict && saved.doc) {
+          setSync({ state: "conflict", detail: "Another device saved. Merging…" });
           ready.current = false;
-          const again = mergeCloud(sanitizeForCloud(useKosh.getState()), saved.doc as CloudDoc);
-          applyCloud(again.doc as Parameters<typeof applyCloud>[0]);
-          const retryPending = beginSave(docFingerprint(again.doc));
-          const retry = await saveCloudState({
-            data: { baseRev: saved.rev, doc: { ...again.doc, mutationId: retryPending.id } },
-          });
+          const merged = mergeCloud(sanitizeForCloud(useKosh.getState()), saved.doc as CloudDoc);
+          applyCloud(merged.doc as Parameters<typeof applyCloud>[0]);
+          rev.current = saved.rev;
           ready.current = true;
-          if (retry.ok) {
-            ackSave(retryPending.id);
-            rev.current = retry.rev;
-            setSync({
-              state: again.notes.length ? "attention" : "synced",
-              detail: again.notes[0] || "Synced",
-              at: Date.now(),
-            });
-            return true;
-          }
-          failSave(retryPending.id);
-        } else {
-          failSave(pending.id);
+          return push(merged.doc, saved.rev, depth + 1);
         }
-        setSync({ state: "attention", detail: "Save was not acknowledged. It stays queued on this device." });
+        failSave(pending.id);
+        setSync({ state: "failed", detail: "The account did not acknowledge this save. It stays on this device." });
         return false;
       } catch {
         failSave(pending.id);
-        if (!cancelled) setSync({ state: "offline", detail: "Offline — changes stay queued on this device until the next save" });
+        if (!dead) setSync({ state: "offline", detail: "Offline — changes stay on this device until the next save." });
         return false;
       }
     }
 
-    async function pull() {
-      if (cancelled || saving.current || !ready.current) return;
+    async function cycle(manual: boolean) {
+      if (dead) return;
+      if (saving.current) {
+        again.current = true;
+        return;
+      }
+      saving.current = true;
       try {
-        const remote = await loadCloudState({ data: { knownRev: rev.current } });
-        if (cancelled) return;
-        if (remote.unchanged || remote.rev === rev.current) {
-          setSync({ state: "synced", detail: "Synced", at: Date.now() });
+        setSync({ state: "syncing", detail: manual ? "Syncing now…" : "Checking the account…" });
+        const remote = await loadCloudState({ data: { knownRev: manual ? 0 : rev.current } });
+        if (dead) return;
+        if (remote.unchanged) {
+          const local = sanitizeForCloud(useKosh.getState());
+          if (docFingerprint(local) !== sent.current) await push(local, rev.current);
+          else setSync({ state: "synced", detail: "Synced", at: Date.now() });
           return;
         }
         ready.current = false;
         const local = sanitizeForCloud(useKosh.getState());
         const merged = mergeCloud(local, remote.doc as CloudDoc);
         applyCloud(merged.doc as Parameters<typeof applyCloud>[0]);
-        rev.current = remote.rev;
-        if (merged.dirty) {
-          saving.current = true;
-          await commit(merged.doc, remote.rev);
-          saving.current = false;
-        } else {
+        rev.current = remote.rev || 0;
+        ready.current = true;
+        if (merged.dirty) await push(merged.doc, rev.current);
+        else {
+          sent.current = docFingerprint(merged.doc);
           setSync({ state: "synced", detail: "Synced", at: Date.now() });
         }
-        ready.current = true;
       } catch {
-        if (!cancelled) setSync({ state: "offline", detail: "Could not reach the account copy" });
+        if (!dead) setSync({ state: "offline", detail: "Could not reach the account copy." });
+      } finally {
+        saving.current = false;
+        if (again.current && !dead) {
+          again.current = false;
+          void cycle(true);
+        }
       }
     }
+
+    cycleRef.current = (manual) => {
+      void cycle(manual);
+    };
 
     function arm() {
       window.clearInterval(poll.current);
       const ms = document.visibilityState === "visible" ? VISIBLE_MS : HIDDEN_MS;
-      poll.current = window.setInterval(() => void pull(), ms);
+      poll.current = window.setInterval(() => {
+        if (ready.current) cycleRef.current(false);
+      }, ms);
     }
 
     setSync({ state: "syncing", detail: "Opening the account copy…" });
-    void loadCloudState()
-      .then(async (remote) => {
-        if (cancelled) return;
-        const local = sanitizeForCloud(useKosh.getState());
-        const merged = mergeCloud(local, remote.doc as CloudDoc);
-        ready.current = false;
-        applyCloud(merged.doc as Parameters<typeof applyCloud>[0]);
-        rev.current = remote.rev || 0;
-        if (merged.dirty) {
-          saving.current = true;
-          await commit(merged.doc, rev.current);
-          saving.current = false;
-        } else {
-          setSync({ state: "synced", detail: "Synced", at: Date.now() });
-        }
-        ready.current = true;
-        arm();
-      })
-      .catch(() => {
-        ready.current = true;
-        if (!cancelled) setSync({ state: "offline", detail: "Could not open the account copy" });
-        arm();
-      });
+    void cycle(true).finally(() => {
+      if (dead) return;
+      ready.current = true;
+      arm();
+    });
 
+    const stop = onSyncRequest(() => {
+      if (ready.current) cycleRef.current(true);
+    });
     function onFocus() {
-      void pull();
+      if (ready.current) cycleRef.current(false);
     }
     document.addEventListener("visibilitychange", arm);
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onFocus);
 
     return () => {
-      cancelled = true;
+      dead = true;
       ready.current = false;
       window.clearInterval(poll.current);
+      stop();
       document.removeEventListener("visibilitychange", arm);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onFocus);
@@ -155,61 +156,13 @@ export function CloudBridge() {
 
   useEffect(() => {
     if (!user) return;
-    return useKosh.subscribe((s) => {
+    return useKosh.subscribe(() => {
       if (!ready.current) return;
       window.clearTimeout(timer.current);
-      setSync({ state: "syncing", detail: "Saving…" });
-      timer.current = window.setTimeout(() => {
-        const doc = sanitizeForCloud(s);
-        const pending = beginSave(docFingerprint(doc));
-        const sent = { ...doc, mutationId: pending.id };
-        saving.current = true;
-        void saveCloudState({ data: { baseRev: rev.current, doc: sent } })
-          .then(async (saved) => {
-            if (saved.ok) {
-              ackSave(pending.id);
-              rev.current = saved.rev;
-              const over = sent.omitted && Object.values(sent.omitted).some((n) => (n || 0) > 0);
-              setSync({
-                state: over ? "attention" : "synced",
-                detail: over ? "Part of this account is over the sync limit and was not uploaded." : "Synced",
-                at: Date.now(),
-              });
-              return;
-            }
-            if (saved.conflict) {
-              ready.current = false;
-              const merged = mergeCloud(doc, saved.doc as CloudDoc);
-              applyCloud(merged.doc as Parameters<typeof applyCloud>[0]);
-              const retryPending = beginSave(docFingerprint(merged.doc));
-              const retry = await saveCloudState({
-                data: { baseRev: saved.rev, doc: { ...merged.doc, mutationId: retryPending.id } },
-              });
-              ready.current = true;
-              if (retry.ok) {
-                ackSave(retryPending.id);
-                rev.current = retry.rev;
-                setSync({
-                  state: merged.notes.length ? "attention" : "synced",
-                  detail: merged.notes[0] || "Synced",
-                  at: Date.now(),
-                });
-                return;
-              }
-              failSave(retryPending.id);
-            } else failSave(pending.id);
-            setSync({ state: "attention", detail: "Save was not acknowledged. It stays queued on this device." });
-          })
-          .catch(() => {
-            failSave(pending.id);
-            setSync({ state: "offline", detail: "Offline — this edit is still queued on this device" });
-          })
-          .finally(() => {
-            saving.current = false;
-          });
-      }, 700);
+      setSync({ state: "pending", detail: "Changes pending" });
+      timer.current = window.setTimeout(() => cycleRef.current(false), 700);
     });
-  }, [user, applyCloud, setSync]);
+  }, [user, setSync]);
 
   return null;
 }

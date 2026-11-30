@@ -1,0 +1,38 @@
+I have exported my Kosh project to GitHub, and I want to understand exactly how my current Grok Build project, GitHub repository, and live website are connected.
+
+Repository: https://github.com/abtudekhbeta-dev/koshportfolio
+Live website: https://koshportfolio.grok.me/
+
+Please inspect the actual project configuration, deployment setup, hosting environment, Git integration, and available capabilities. Do not give me generic assumptions. Answer based on the actual configuration of my project.
+
+Specifically, answer these questions:
+
+1. Where is my live website currently hosted? Is it hosted directly on Grok Build/Grok.me infrastructure, Vercel, or another platform?
+
+2. Is GitHub currently connected to my Grok Build project as a live source of truth, or was the repository merely exported? Explain the exact current relationship.
+
+3. If I manually edit files in my GitHub repository and commit/push those changes:
+   
+   - Will those changes automatically appear on my live "koshportfolio.grok.me" website?
+   - Will Grok Build automatically import those changes into my existing project?
+   - Or will nothing happen unless I manually import/sync the code?
+
+4. If I edit the source code outside Grok Build (for example, using ChatGPT/Codex or another coding tool), what is the exact process required to get those changes onto my current live Grok website?
+
+5. Does Grok Build support importing or syncing changes from an existing GitHub repository back into the original Grok Build project? If yes, explain the exact steps and any limitations.
+
+6. Inspect the deployment-related files in my repository, including ".vercel", "vercel.json", GitHub workflows, package configuration, and other relevant configuration. Explain what they actually indicate about my deployment. Do not assume that the presence of configuration files means the platform is actively connected.
+
+7. Can I continue using Grok Build as my hosting/deployment platform while editing the code externally? If yes, explain the practical workflow. If not, explain the closest workable alternative without rebuilding the app from scratch.
+
+8. Identify any risks to my existing live website, database, user accounts, saved portfolios, API integrations, environment variables, secrets, or other data if I change the deployment workflow.
+
+9. Give me a clear final verdict in simple terms, with these three scenarios:
+   
+   - Scenario A: I edit GitHub → changes automatically appear on my Grok website.
+   - Scenario B: I edit GitHub → I need to manually sync/import into Grok Build.
+   - Scenario C: GitHub is independent of Grok hosting → I need to deploy somewhere else to make GitHub changes live.
+
+Tell me which scenario currently applies to my specific project.
+
+Please be precise, inspect the actual configuration wherever possible, and distinguish verified facts from things you cannot verify from your available access. Do not make any changes to my project or website; this is an investigation only.

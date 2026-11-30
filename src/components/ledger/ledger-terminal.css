@@ -230,6 +230,11 @@ html[data-theme="light"] .kosh-ledger-terminal {
   overflow: hidden;
 }
 
+.lt-tools {
+  flex: 1;
+  overflow-x: auto;
+}
+
 .lt-bar {
   display: flex;
   align-items: center;
@@ -319,7 +324,8 @@ html[data-theme="light"] .kosh-ledger-terminal {
   z-index: 3;
   top: 8px;
   left: 10px;
-  max-width: calc(100% - 80px);
+  max-width: calc(100% - 108px);
+  overflow: hidden;
   pointer-events: none;
   color: var(--lt-text-2);
   font-size: 12px;
@@ -509,6 +515,10 @@ html[data-theme="light"] .kosh-ledger-terminal {
   background: transparent;
   color: var(--lt-muted-2);
   text-decoration: none;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+  padding: 0 2px;
 }
 
 .lt-note {
@@ -518,6 +528,28 @@ html[data-theme="light"] .kosh-ledger-terminal {
 }
 
 @media (max-width: 980px) {
+  .lt-toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    align-items: stretch;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .lt-toolbar > .lt-bar[aria-label="Interval"] {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .lt-sep {
+    display: none;
+  }
+
+  .lt-tools {
+    flex: 1 0 100%;
+    overflow-x: auto;
+  }
+
   .lt-body {
     grid-template-columns: 40px minmax(0, 1fr);
   }

@@ -119,6 +119,10 @@ export function runPine(source: string, bars: OhlcBar[], overrides: Record<strin
     const warnings = bars.length > MAX_BARS ? [`Only the latest ${MAX_BARS} bars were used.`] : [];
     if (compiled.version == null) warnings.push("No //@version line. The script was read as the selected v5/v6 subset.");
     const plots = execute(parsed.stmts, used, overrides, compiled.overlay, maxSteps);
+    if (used.length < bars.length) {
+      const gap = bars.length - used.length;
+      for (const plot of plots) plot.values = [...Array(gap).fill(null), ...plot.values];
+    }
     return { plots, warnings, errors: [], overlay: compiled.overlay };
   } catch (error) {
     return { plots: [], warnings: [], errors: [asError(error)], overlay: compiled.overlay };

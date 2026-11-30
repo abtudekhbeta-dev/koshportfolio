@@ -14,6 +14,7 @@ import { cleanHoldSort } from "@/lib/kosh/instrument-nav";
 import { baseSym, storedSymbol } from "@/lib/kosh/sectors";
 import type { SymbolBook } from "@/lib/kosh/symbol-map";
 import { loadTradeBooks, saveTradeBook } from "@/lib/kosh/trade-book";
+import { applyPineCloud, type PineDrop, type SavedPine } from "@/lib/kosh/pine-store";
 import {
   applyDrops,
   clampDrops,
@@ -318,6 +319,10 @@ type KoshState = {
     symbolAliases?: Record<string, string>;
     symbolSkips?: string[];
     drops?: CloudDrops;
+    pineScripts?: SavedPine[];
+    pineActive?: string[];
+    pineActiveAt?: number;
+    pineDrops?: PineDrop[];
   }) => void;
   toggleWatch: (symbol: string) => void;
   addToWatchList: (id: string, symbol: string) => void;
@@ -625,6 +630,7 @@ export const useKosh = create<KoshState>()(
           deepFunds: (doc.deepFunds || get().deepFunds) as KoshState["deepFunds"],
           cloudDrops: doc.drops || get().cloudDrops || emptyDrops(),
         });
+        applyPineCloud(doc);
         const incoming = portfolios.filter((p) => p.id !== "sample");
         void (async () => {
           try {

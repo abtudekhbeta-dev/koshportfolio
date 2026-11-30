@@ -5,6 +5,7 @@ import type { JournalEntry, PathPriceFact, Portfolio, TradeLine, Fundamentals, H
 import type { ScreenFilter } from "./screens.ts";
 import { sanitizePortfolio } from "./sanitize.ts";
 import { baseSym, preferSymbol } from "./sectors.ts";
+import { mergePine, readPinePack, type PineDrop, type SavedPine } from "./pine-store.ts";
 
 export type SyncPolicy = "CLOUD_SYNC" | "LOCAL_ONLY" | "NEVER_SYNC";
 
@@ -25,6 +26,7 @@ export const SYNC_POLICY = {
   skillReads: "LOCAL_ONLY",
   recents: "LOCAL_ONLY",
   rawBrokerFiles: "NEVER_SYNC",
+  pineScripts: "CLOUD_SYNC",
 } as const satisfies Record<string, SyncPolicy>;
 
 export type CloudWatch = { id: string; name: string; symbols: string[] };
@@ -92,6 +94,10 @@ export type CloudDoc = {
   omitted?: { watchlists?: number; screens?: number; alerts?: number; journal?: number; journalTrades?: number };
   /** Deletes that must win over a stale copy of the same record. */
   drops?: CloudDrops;
+  pineScripts?: SavedPine[];
+  pineActive?: string[];
+  pineActiveAt?: number;
+  pineDrops?: PineDrop[];
 };
 
 export function emptyCloud(): CloudDoc {
@@ -110,6 +116,10 @@ export function emptyCloud(): CloudDoc {
     symbolAliases: {},
     symbolSkips: [],
     drops: emptyDrops(),
+    pineScripts: [],
+    pineActive: [],
+    pineActiveAt: 0,
+    pineDrops: [],
   };
 }
 
@@ -137,6 +147,10 @@ export function sanitizeForCloud(input: {
   mutationId?: string;
   drops?: CloudDrops;
   cloudDrops?: CloudDrops;
+  pineScripts?: SavedPine[];
+  pineActive?: string[];
+  pineActiveAt?: number;
+  pineDrops?: PineDrop[];
 }): CloudDoc {
   const funds: CloudDoc["deepFunds"] = {};
   for (const [sym, snap] of Object.entries(input.deepFunds || {})) {
@@ -185,6 +199,7 @@ export function sanitizeForCloud(input: {
     mutationId: input.mutationId ? String(input.mutationId).slice(0, 80) : undefined,
     omitted: dropped ? omitted : undefined,
     drops: clampDrops(input.drops || input.cloudDrops),
+    ...cleanPine(input),
   };
 }
 
@@ -201,6 +216,24 @@ function thisDevice(): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function cleanPine(input: { pineScripts?: SavedPine[]; pineActive?: string[]; pineActiveAt?: number; pineDrops?: PineDrop[] }): Pick<CloudDoc, "pineScripts" | "pineActive" | "pineActiveAt" | "pineDrops"> {
+  const local = input.pineScripts == null && typeof localStorage !== "undefined" ? readPinePack((key) => localStorage.getItem(key)) : null;
+  const scripts = (input.pineScripts ?? local?.scripts ?? []).slice(0, 40).map((row) => ({
+    id: String(row.id || "").slice(0, 40),
+    name: String(row.name || "Script").slice(0, 80),
+    source: String(row.source || "").slice(0, 20000),
+    updatedAt: String(row.updatedAt || ""),
+    inputs: row.inputs,
+  })).filter((row) => row.id && row.source);
+  const active = (input.pineActive ?? local?.active ?? []).filter((id) => scripts.some((row) => row.id === id)).slice(0, 8);
+  return {
+    pineScripts: scripts,
+    pineActive: active,
+    pineActiveAt: input.pineActiveAt ?? local?.activeAt ?? 0,
+    pineDrops: (input.pineDrops ?? local?.drops ?? []).slice(-80),
+  };
 }
 
 function tradeKey(t: TradeLine) {
@@ -389,8 +422,6 @@ export function mergeCloud(local: CloudDoc, remote: CloudDoc): { doc: CloudDoc; 
   const deadLists = new Set(drops.lists.map((d) => d.id));
   const deadSymbols = new Set(drops.symbols.map((d) => d.listId + "|" + baseSym(d.symbol)));
   const deadScreens = new Set(drops.screens.map((d) => d.name));
-  const deadAlerts = new Set(drops.alerts.map((d) => d.id));
-  const deadNotes = new Set(drops.notes.map((d) => d.id));
   const lists = new Map<string, CloudWatch>();
   for (const w of [...(remote.watchlists || []), ...(local.watchlists || [])]) {
     if (!w?.id || deadLists.has(w.id)) continue;
@@ -405,12 +436,8 @@ export function mergeCloud(local: CloudDoc, remote: CloudDoc): { doc: CloudDoc; 
   for (const s of local.customScreens || []) {
     if (s?.name && !names.has(s.name)) screens.push(s);
   }
-  const alerts = (localFresh ? remote.alerts || [] : local.alerts?.length ? local.alerts : remote.alerts || []).filter(
-    (a) => a && !deadAlerts.has(a.id),
-  );
-  const journal = (localFresh ? remote.journal || [] : local.journal?.length ? local.journal : remote.journal || []).filter(
-    (j) => j && !deadNotes.has(j.id),
-  );
+  const alerts = mergeIdentified(remote.alerts, local.alerts, drops.alerts, (row) => Math.max(row.triggeredAt || 0, row.createdAt || 0), 500);
+  const journal = mergeIdentified(remote.journal, local.journal, drops.notes, (row) => row.at || 0, 2000);
   const byTrade = new Map<string, JournalTrade>();
   for (const row of [...(remote.journalTrades || []), ...(local.journalTrades || [])]) {
     if (!row?.id) continue;
@@ -446,9 +473,31 @@ export function mergeCloud(local: CloudDoc, remote: CloudDoc): { doc: CloudDoc; 
     deviceId: local.deviceId || remote.deviceId,
     savedAt: Math.max(local.savedAt || 0, remote.savedAt || 0) || Date.now(),
     drops,
+    ...pineFields(mergePine(
+      { scripts: local.pineScripts || [], active: local.pineActive || [], activeAt: local.pineActiveAt || 0, drops: local.pineDrops || [] },
+      { scripts: remote.pineScripts || [], active: remote.pineActive || [], activeAt: remote.pineActiveAt || 0, drops: remote.pineDrops || [] },
+    )),
   };
   const dirty = JSON.stringify(doc) !== JSON.stringify(remote);
   return { doc, dirty, notes };
+}
+
+function pineFields(pack: ReturnType<typeof mergePine>): Pick<CloudDoc, "pineScripts" | "pineActive" | "pineActiveAt" | "pineDrops"> {
+  return { pineScripts: pack.scripts, pineActive: pack.active, pineActiveAt: pack.activeAt, pineDrops: pack.drops };
+}
+
+function mergeIdentified<T extends { id: string }>(remote: T[] | undefined, local: T[] | undefined, tombstones: CloudDrop[], stamp: (row: T) => number, cap: number): T[] {
+  const dead = new Map<string, number>();
+  for (const drop of tombstones) dead.set(drop.id, Math.max(dead.get(drop.id) || 0, drop.at));
+  const map = new Map<string, T>();
+  for (const row of [...(remote || []), ...(local || [])]) {
+    if (!row?.id) continue;
+    const gone = dead.get(row.id) || 0;
+    if (gone && !(stamp(row) > gone)) continue;
+    const prev = map.get(row.id);
+    if (!prev || stamp(row) >= stamp(prev)) map.set(row.id, row);
+  }
+  return [...map.values()].slice(0, cap);
 }
 
 /** Stable body for idempotency. Clock and device fields do not make a retry a new save. */

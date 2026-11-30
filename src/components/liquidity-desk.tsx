@@ -455,6 +455,12 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
       patchChartPrefs({ interval: frame.interval, lookback: frame.lookback });
     }
     setSide(hit);
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-liq-row="${CSS.escape(hit.id)}"]`);
+      const chart = document.querySelector("[data-liq-chart]");
+      const wide = window.matchMedia("(min-width: 1024px)").matches;
+      (wide ? row : chart || row)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
   }
 
   function openFull(hit: Hit) {
@@ -481,7 +487,7 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
   const frame = chartFrame(tf);
 
   return (
-    <div className={cn("mt-4", side && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,44%)] lg:items-start lg:gap-3")}>
+    <div className="mt-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -805,6 +811,8 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
           {meta?.newerCandle ? " A newer candle may have started." : ""}
         </p>
 
+        <div className={cn(side && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,46%)] lg:items-start lg:gap-3")}>
+          <div className="min-w-0">
         {view.combined ? (
           <ResultTable title="All signals" hint="Strong, Potential and Developing in one list. A higher score is not a probability." rows={rows} columns={view.columns} sortKey={view.sortKey} sortDir={view.sortDir} onSort={onSort} filter={resultFilter} onFilter={patchFilter} selected={side?.id || ""} compared={compare} onOpen={openSide} onInspect={setOpen} onCopy={(hit) => void navigator.clipboard?.writeText(hit.symbol)} onWatch={(hit) => setActionFor({ hit, kind: "watch", dest: lists[0]?.id || "" })} onPortfolio={(hit) => setActionFor({ hit, kind: "portfolio", dest: portfolios[0]?.id || "" })} onCompare={(hit) => setCompare((cur) => cur.includes(hit.id) ? cur.filter((id) => id !== hit.id) : [...cur, hit.id].slice(0, 4))} />
         ) : (
@@ -955,11 +963,12 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
             </ul>
           </details>
         ) : null}
-      </div>
+          </div>
 
       {side ? (
         <aside
-          className="fixed inset-0 z-40 flex flex-col bg-bg lg:static lg:z-auto lg:h-[min(78vh,820px)] lg:overflow-hidden lg:rounded-lg lg:shadow-[var(--shadow-border)]"
+          data-liq-chart
+          className="mt-3 rounded-lg bg-bg shadow-[var(--shadow-border)] lg:sticky lg:top-3 lg:z-auto lg:mt-0 lg:self-start"
           aria-label="Selected stock chart"
         >
           <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2">
@@ -977,7 +986,7 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
             </div>
           </div>
           <p className="px-3 py-2 text-[12px] text-muted">{side.explanation}{tf === "4H" ? "" : frame.extra} The marks are not saved into your drawings.</p>
-          <div className="min-h-0 flex-1 overflow-auto px-2 pb-3">
+          <div className="px-2 pb-3">
             {tf === "4H" ? (
               <LiquidityTape symbol={side.symbol} hit={side} />
             ) : (
@@ -993,6 +1002,8 @@ export function LiquidityDesk({ onBack }: { onBack: () => void }) {
           </div>
         </aside>
       ) : null}
+        </div>
+      </div>
     </div>
   );
 }

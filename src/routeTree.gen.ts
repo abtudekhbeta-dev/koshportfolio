@@ -48,6 +48,7 @@ import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as ApiSeasonalityRouteImport } from './routes/api/seasonality'
 import { Route as ApiSkillBoardRouteImport } from './routes/api/skill-board'
 import { Route as ApiTapeRouteImport } from './routes/api/tape'
+import { Route as ApiTrendTemplateRouteImport } from './routes/api/trend-template'
 import { Route as ApiTvPublicRouteImport } from './routes/api/tv-public'
 import { Route as ApiWikiRouteImport } from './routes/api/wiki'
 import { Route as MarketsFlowsRouteImport } from './routes/markets.flows'
@@ -259,6 +260,11 @@ const ApiTapeRoute = ApiTapeRouteImport.update({
   path: '/api/tape',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTrendTemplateRoute = ApiTrendTemplateRouteImport.update({
+  id: '/api/trend-template',
+  path: '/api/trend-template',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTvPublicRoute = ApiTvPublicRouteImport.update({
   id: '/api/tv-public',
   path: '/api/tv-public',
@@ -375,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/api/seasonality': typeof ApiSeasonalityRoute
   '/api/skill-board': typeof ApiSkillBoardRoute
   '/api/tape': typeof ApiTapeRoute
+  '/api/trend-template': typeof ApiTrendTemplateRoute
   '/api/tv-public': typeof ApiTvPublicRoute
   '/api/wiki': typeof ApiWikiRoute
   '/markets/flows': typeof MarketsFlowsRoute
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/api/seasonality': typeof ApiSeasonalityRoute
   '/api/skill-board': typeof ApiSkillBoardRoute
   '/api/tape': typeof ApiTapeRoute
+  '/api/trend-template': typeof ApiTrendTemplateRoute
   '/api/tv-public': typeof ApiTvPublicRoute
   '/api/wiki': typeof ApiWikiRoute
   '/markets/flows': typeof MarketsFlowsRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/api/seasonality': typeof ApiSeasonalityRoute
   '/api/skill-board': typeof ApiSkillBoardRoute
   '/api/tape': typeof ApiTapeRoute
+  '/api/trend-template': typeof ApiTrendTemplateRoute
   '/api/tv-public': typeof ApiTvPublicRoute
   '/api/wiki': typeof ApiWikiRoute
   '/markets/flows': typeof MarketsFlowsRoute
@@ -545,6 +554,7 @@ export interface FileRouteTypes {
     | '/api/seasonality'
     | '/api/skill-board'
     | '/api/tape'
+    | '/api/trend-template'
     | '/api/tv-public'
     | '/api/wiki'
     | '/markets/flows'
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/api/seasonality'
     | '/api/skill-board'
     | '/api/tape'
+    | '/api/trend-template'
     | '/api/tv-public'
     | '/api/wiki'
     | '/markets/flows'
@@ -656,6 +667,7 @@ export interface FileRouteTypes {
     | '/api/seasonality'
     | '/api/skill-board'
     | '/api/tape'
+    | '/api/trend-template'
     | '/api/tv-public'
     | '/api/wiki'
     | '/markets/flows'
@@ -713,6 +725,7 @@ export interface RootRouteChildren {
   ApiSeasonalityRoute: typeof ApiSeasonalityRoute
   ApiSkillBoardRoute: typeof ApiSkillBoardRoute
   ApiTapeRoute: typeof ApiTapeRoute
+  ApiTrendTemplateRoute: typeof ApiTrendTemplateRoute
   ApiTvPublicRoute: typeof ApiTvPublicRoute
   ApiWikiRoute: typeof ApiWikiRoute
   PIdRoute: typeof PIdRouteWithChildren
@@ -995,6 +1008,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTapeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/trend-template': {
+      id: '/api/trend-template'
+      path: '/api/trend-template'
+      fullPath: '/api/trend-template'
+      preLoaderRoute: typeof ApiTrendTemplateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/tv-public': {
       id: '/api/tv-public'
       path: '/api/tv-public'
@@ -1180,6 +1200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSeasonalityRoute: ApiSeasonalityRoute,
   ApiSkillBoardRoute: ApiSkillBoardRoute,
   ApiTapeRoute: ApiTapeRoute,
+  ApiTrendTemplateRoute: ApiTrendTemplateRoute,
   ApiTvPublicRoute: ApiTvPublicRoute,
   ApiWikiRoute: ApiWikiRoute,
   PIdRoute: PIdRouteWithChildren,

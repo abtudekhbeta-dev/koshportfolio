@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compilePine, highlightPine, matchingBracket, pineVersion, PINE_SUPPORTED, PINE_UNSUPPORTED, runPine, type PineInput, type PinePlot } from "@/lib/kosh/pine";
-import { loadPineActive, loadPineLibrary, newPineId, savePineActive, savePineLibrary, type SavedPine } from "@/lib/kosh/pine-store";
+import { loadPineActive, loadPineLibrary, newPineId, savePineActive, savePineActiveAt, savePineDrops, savePineLibrary, loadPineDrops, type SavedPine } from "@/lib/kosh/pine-store";
 import type { OhlcBar } from "@/lib/kosh/types";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ function readStore() {
   return { library: loadPineLibrary((key) => localStorage.getItem(key)), active: loadPineActive((key) => localStorage.getItem(key)) };
 }
 
-export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: PinePlot[]) => void }) {
+export function PineDock({ bars, onPlots, open, onOpenChange, toggle = true }: { bars: OhlcBar[]; onPlots: (plots: PinePlot[]) => void; open?: boolean; onOpenChange?: (open: boolean) => void; toggle?: boolean }) {
   const stored = useRef(readStore());
   const [library, setLibrary] = useState<SavedPine[]>(stored.current.library);
   const [applied, setApplied] = useState<string[]>(stored.current.active);
@@ -26,6 +26,11 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
   const [past, setPast] = useState<string[]>([]);
   const [future, setFuture] = useState<string[]>([]);
   const [show, setShow] = useState(false);
+  const visible = open ?? show;
+  function setVisible(next: boolean) {
+    if (onOpenChange) onOpenChange(next);
+    else setShow(next);
+  }
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
   const [finding, setFinding] = useState(false);
@@ -59,7 +64,7 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
     for (const id of applied) {
       const row = library.find((item) => item.id === id);
       if (!row) continue;
-      const ran = runPine(row.source, bars, inputs[id] || {});
+      const ran = runPine(row.source, bars, { ...(row.inputs || {}), ...(inputs[id] || {}) });
       if (ran.errors.length) {
         notes.push(`${row.name}: line ${ran.errors[0].line}: ${ran.errors[0].message}`);
         continue;
@@ -76,6 +81,7 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
             }
           }
           off.push({ title: `${row.name} · ${plot.title}`, last: last == null ? "—" : last.toFixed(2) });
+          plots.push(plot);
         }
       }
     }
@@ -83,6 +89,22 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
     setRunNote(notes.join(" "));
     onPlots(plots);
   }, [applied, library, bars, inputs, onPlots]);
+
+  useEffect(() => {
+    function refresh() {
+      const next = readStore();
+      setLibrary(next.library);
+      setApplied(next.active);
+      setDraft((cur) => {
+        const row = next.library.find((item) => item.id === openId);
+        if (!row) return cur;
+        const saved = library.find((item) => item.id === openId)?.source;
+        return saved != null && cur !== saved ? cur : row.source;
+      });
+    }
+    window.addEventListener("kosh-pine-cloud", refresh);
+    return () => window.removeEventListener("kosh-pine-cloud", refresh);
+  }, [library, openId]);
 
   function writeDraft(next: string) {
     setDraft(next);
@@ -120,19 +142,29 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
   const declared: PineInput[] = compiled.ok ? compiled.inputs : [];
 
   return (
-    <div className="shrink-0 border-t border-border">
-      <button type="button" className="flex h-7 w-full items-center px-2 text-left text-[11px] text-muted" onClick={() => setShow((v) => !v)}>
-        {show ? "Hide Pine editor" : "Pine editor"}
-        <span className="ml-2 text-subtle">{applied.length ? `${applied.length} on the chart` : "Nothing custom on the chart"}</span>
-      </button>
-      {show ? (
+    <div className={cn("shrink-0 border-t border-border", !toggle && !visible && "hidden")}>
+      {toggle ? (
+        <button type="button" className="flex h-7 w-full items-center px-2 text-left text-[11px] text-muted" aria-expanded={visible} onClick={() => setVisible(!visible)}>
+          {visible ? "Hide Pine Editor" : "Pine Editor"}
+          <span className="ml-2 text-subtle">{applied.length ? `${applied.length} on the chart` : "Nothing custom on the chart"}{script && draft !== script.source ? " · Unsaved" : ""}</span>
+        </button>
+      ) : null}
+      {visible ? (
         <div className="px-2 pb-2">
           <div className="flex flex-wrap items-center gap-1 text-[11px]">
             <button type="button" className="h-7 rounded-sm bg-surface px-2" onClick={() => { setDraft(STARTER); setOpenId(null); setPast([]); setFuture([]); }}>New</button>
             <button type="button" className="h-7 rounded-sm bg-surface px-2" onClick={() => persist(script?.name || "Script", draft)}>Save</button>
             <button type="button" className="h-7 rounded-sm bg-surface px-2" onClick={() => { const name = window.prompt("Script name", script?.name || "Script"); if (name) persist(name, draft, null); }}>Save as</button>
             <button type="button" className="h-7 rounded-sm bg-surface px-2" disabled={!script} onClick={() => { const name = window.prompt("Rename", script?.name || ""); if (name && script) setLibrary((rows) => rows.map((row) => row.id === script.id ? { ...row, name } : row)); }}>Rename</button>
-            <button type="button" className="h-7 rounded-sm px-2 text-down" disabled={!script} onClick={() => { if (!script) return; setLibrary((rows) => rows.filter((row) => row.id !== script.id)); setApplied((ids) => ids.filter((id) => id !== script.id)); setOpenId(null); setDraft(STARTER); }}>Delete</button>
+            <button type="button" className="h-7 rounded-sm px-2 text-down" disabled={!script} onClick={() => {
+              if (!script) return;
+              const drops = loadPineDrops((key) => localStorage.getItem(key));
+              savePineDrops([...drops, { id: script.id, at: new Date().toISOString() }], (key, value) => localStorage.setItem(key, value));
+              setLibrary((rows) => rows.filter((row) => row.id !== script.id));
+              setApplied((ids) => ids.filter((id) => id !== script.id));
+              setOpenId(null);
+              setDraft(STARTER);
+            }}>Delete</button>
             <label className="flex items-center gap-1 text-muted">
               Version
               <select aria-label="Pine version" className="h-7 rounded-sm bg-surface px-1" value={version == null ? "" : String(version)} onChange={(e) => {
@@ -150,19 +182,30 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
               if (!compiled.ok) return;
               const id = persist(script?.name || compiled.title || "Script", draft);
               setApplied((ids) => ids.includes(id) ? ids : [...ids, id].slice(0, 8));
+              savePineActiveAt(Date.now(), (key, value) => localStorage.setItem(key, value));
             }}>Add to chart</button>
-            <button type="button" className="h-7 px-2 text-muted" disabled={!script || !applied.includes(script.id)} onClick={() => script && setApplied((ids) => ids.filter((id) => id !== script.id))}>Remove</button>
+            <button type="button" className="h-7 px-2 text-muted" disabled={!script || !applied.includes(script.id)} onClick={() => {
+              if (!script) return;
+              setApplied((ids) => ids.filter((id) => id !== script.id));
+              savePineActiveAt(Date.now(), (key, value) => localStorage.setItem(key, value));
+            }}>Remove</button>
             <button type="button" className="h-7 px-2 text-muted" onClick={() => setFinding((v) => !v)}>Find</button>
           </div>
           {library.length ? (
             <div className="mt-1 flex gap-1 overflow-x-auto text-[11px]">
               {library.map((row) => (
-                <button key={row.id} type="button" className={cn("h-6 shrink-0 rounded-sm px-2", row.id === openId ? "bg-surface-2 text-fg" : "text-muted")} onClick={() => { setOpenId(row.id); setDraft(row.source); setPast([]); setFuture([]); }}>
+                <button key={row.id} type="button" className={cn("h-6 shrink-0 rounded-sm px-2", row.id === openId ? "bg-surface-2 text-fg" : "text-muted")} onClick={() => {
+                  if (script && draft !== script.source && !window.confirm("This script has unsaved edits. Open the other one anyway?")) return;
+                  setOpenId(row.id);
+                  setDraft(row.source);
+                  setPast([]);
+                  setFuture([]);
+                }}>
                   {row.name}{applied.includes(row.id) ? " · on chart" : ""}
                 </button>
               ))}
             </div>
-          ) : <p className="mt-1 text-[11px] text-subtle">No saved scripts yet. Save keeps the code on this device.</p>}
+          ) : <p className="mt-1 text-[11px] text-subtle">No saved scripts yet. A saved script follows this account. The unsaved draft stays on this device.</p>}
           {finding ? (
             <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
               <input aria-label="Find" value={find} onChange={(e) => setFind(e.target.value)} className="h-7 w-28 rounded-sm bg-surface px-2" placeholder="Find" />
@@ -254,7 +297,7 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
             </div>
           ) : null}
           <p className={cn("mt-1 text-[11px]", status ? "text-down" : "text-subtle")}>
-            {status ? `Line ${status.line}: ${status.message}` : compiled.ok ? `${compiled.title} can run. ${version ? `Version ${version}.` : "No version line, so this uses the v5/v6 subset."} Overlay plots are drawn on the price chart. A plot that is not an overlay is not drawn on the price scale. Points at or below zero are skipped by the price line.` : ""}
+            {status ? `Line ${status.line}: ${status.message}` : compiled.ok ? `${compiled.title} can run. ${version ? `Version ${version}.` : "No version line, so this uses the v5/v6 subset."} Overlay plots use the price chart. Other plots use a pane under it.` : ""}
           </p>
           {runNote ? <p className="mt-1 text-[11px] text-down">{runNote}</p> : null}
           {aside.length ? <p className="mt-1 text-[11px] text-subtle">Off the price scale: {aside.map((row) => `${row.title} last ${row.last}`).join(" · ")}.</p> : null}
@@ -265,11 +308,13 @@ export function PineDock({ bars, onPlots }: { bars: OhlcBar[]; onPlots: (plots: 
                   {input.title}
                   <input
                     aria-label={input.title}
-                    value={String((script && inputs[script.id]?.[input.id]) ?? input.def)}
+                    value={String((script && (inputs[script.id]?.[input.id] ?? script.inputs?.[input.id])) ?? input.def)}
                     onChange={(e) => {
                       const id = script?.id || persist(compiled.ok ? compiled.title || "Script" : "Script", draft);
                       const value = input.kind === "bool" ? e.target.value === "true" : Number(e.target.value);
+                      if (input.kind !== "bool" && !Number.isFinite(value as number)) return;
                       setInputs((cur) => ({ ...cur, [id]: { ...cur[id], [input.id]: value } }));
+                      setLibrary((rows) => rows.map((row) => row.id === id ? { ...row, inputs: { ...row.inputs, [input.id]: value }, updatedAt: new Date().toISOString() } : row));
                     }}
                     className="h-6 w-16 rounded-sm bg-surface px-1 text-fg"
                   />

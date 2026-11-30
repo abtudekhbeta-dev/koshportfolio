@@ -144,6 +144,27 @@ export async function apiCloseOn(symbol: string, day: string) {
   );
 }
 
+export async function apiTrendTemplate(body: {
+  symbols: string[];
+  bench?: string;
+  side?: "bull" | "bear";
+  config?: Record<string, unknown>;
+  excludeForming?: boolean;
+}) {
+  return json<{
+    rows: Array<Record<string, unknown>>;
+    bench: string;
+    benchMissing: boolean;
+    sessionOpen: boolean;
+    asOf: string;
+    side: "bull" | "bear";
+  }>("/api/trend-template", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function apiOhlc(symbol: string, range = "1y", interval = "1d") {
   return json<OhlcPack>(
     "/api/ohlc?symbol=" +

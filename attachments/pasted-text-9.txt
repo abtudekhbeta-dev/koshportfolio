@@ -1,0 +1,1215 @@
+KOSH — COMPLETE APPLICATION REPAIR, CROSS-DEVICE SYNC, LIQUIDITY SCREENER FIX, AND FULLY FUNCTIONAL PINE SCRIPT EDITOR
+
+PRIMARY OBJECTIVE
+
+Perform a comprehensive, end-to-end technical audit and repair of the existing Kosh application.
+
+This is a reliability, correctness and bug-fixing assignment. Do not use this task to introduce unrelated features, redesign the application, add new analytics or expand the product scope.
+
+The objective is to identify and fix every genuine issue in the existing application, including:
+
+- Incorrect calculations
+- Broken functionality
+- Buttons and controls that do not work
+- Missing or inaccessible functionality
+- Incorrect filtering and sorting
+- Data not persisting
+- Cross-device synchronisation failures
+- Incorrect chart placement and rendering
+- Broken API requests
+- Incorrect market-data handling
+- Incorrect state management
+- UI and responsive-layout defects
+- Calculation and data-integrity problems
+- Runtime errors
+- Performance issues
+- Security and persistence weaknesses
+
+There are three specifically identified priorities:
+
+1. Cross-device synchronisation: Make automatic synchronisation reliable and introduce a working manual Sync now option.
+2. Liquidity Screener chart placement: Display the selected stock's chart directly alongside its selected result row, with the complete chart visible.
+3. Pine Script Editor: Make the Pine Script editor clearly visible and accessible inside Market Terminal, verify that it actually works, and repair the entire script creation, execution, chart-rendering and saving workflow.
+
+Everything else must also be audited and repaired where necessary.
+
+---
+
+PART 1 — RULES THAT MUST BE FOLLOWED
+
+1. Work on the existing Kosh application and repository.
+2. Preserve the existing architecture, components, data providers, APIs, calculation modules and chart infrastructure wherever possible.
+3. Do not create a parallel application or duplicate data infrastructure.
+4. Do not remove existing working features.
+5. Do not delete, reset or overwrite existing user data.
+6. Do not introduce synthetic market data to make a feature appear functional.
+7. Do not silently replace missing values with zero.
+8. Do not present delayed or stale prices as live prices.
+9. Maintain separate NSE and BSE listing identities.
+10. Preserve the existing distinction between the Market Terminal chart engine and stock-page chart engine.
+11. Do not reintroduce the removed Trading Journal feature.
+12. Do not make unrelated design changes.
+13. Preserve the existing Kosh visual identity and navigation structure.
+14. Do not claim full Pine Script compatibility unless the relevant syntax has actually been implemented and tested.
+15. Do not claim that a feature is fixed merely because its UI renders.
+16. Every material defect must have a corresponding regression test.
+17. Do not weaken or remove existing tests to make the test suite pass.
+18. Do not claim browser QA, production validation or live market-data validation unless it has actually been performed.
+
+The primary focus is to make the existing application reliable, functional, consistent and accurate.
+
+---
+
+PART 2 — BASELINE AND FULL APPLICATION AUDIT
+
+Before modifying the application:
+
+1. Inspect the latest "main" branch and record its exact commit SHA.
+2. Read all project instructions.
+3. Inspect the complete source tree.
+4. Map all application routes and navigation.
+5. Map every user-facing feature to its component, state, API and persistence layer.
+6. Identify all external data sources.
+7. Identify all server-side calculations.
+8. Identify all client-side calculations.
+9. Identify all persistent and temporary state.
+10. Inspect database migrations and deployed database assumptions.
+11. Inspect the current tests and identify what they actually cover.
+
+Create a comprehensive internal issue register.
+
+For each issue, record:
+
+- Issue description
+- Severity: Critical, High, Medium or Low
+- Affected feature
+- Affected files
+- Root cause
+- User impact
+- Required repair
+- Test added
+- Actual verification result
+
+Do not stop after preparing the issue register. Implement the repairs.
+
+---
+
+PART 3 — CROSS-DEVICE SYNCHRONISATION: COMPLETE REPAIR
+
+3.1 Audit the existing implementation
+
+Inspect:
+
+- "src/components/cloud-bridge.tsx"
+- "src/components/sync-chip.tsx"
+- "src/lib/kosh/cloud.ts"
+- "src/lib/kosh/cloud-state.ts"
+- "src/lib/kosh/outbox.ts"
+- "src/lib/kosh/sync-status.ts"
+- "src/lib/store.ts"
+- Relevant API routes
+- Authentication and database persistence
+- Existing migrations
+
+The application already has automatic cloud synchronisation. The objective is to repair the existing mechanism, not replace it.
+
+3.2 Repair automatic synchronisation
+
+Ensure:
+
+- Every relevant local change is detected.
+- Changes are queued correctly.
+- Rapid consecutive changes are safely coalesced.
+- Only one account write is active at a time.
+- Older requests cannot overwrite newer state.
+- Successful saves update the authoritative revision.
+- Failed saves remain pending.
+- Network recovery triggers a retry.
+- Returning to an application triggers a sync check.
+- Changes made on another device become visible promptly.
+- Revision conflicts trigger a fresh read, safe merge and retry.
+- Deletions do not reappear from stale devices.
+- A delayed server response cannot overwrite newer local changes.
+- Switching accounts cannot leak data from the previous account.
+- Signing out stops account-specific sync requests.
+
+Use one coordinated sync pipeline for:
+
+- Initial account loading
+- Automatic local saves
+- Background polling
+- Window/tab focus
+- Network reconnection
+- Manual synchronisation
+- Conflict resolution
+
+Do not maintain separate inconsistent save implementations.
+
+3.3 Add a visible Manual Sync option
+
+Add a clearly visible Sync now control alongside the existing sync indicator in the application shell.
+
+The control must be functional, not decorative.
+
+On clicking it:
+
+1. Read the current local state.
+2. Fetch the latest account state from the server.
+3. Read the server revision.
+4. Merge local and remote data safely.
+5. Preserve all valid records from both copies.
+6. Apply deletion tombstones.
+7. Save the merged state if necessary.
+8. Wait for server acknowledgement.
+9. Verify the acknowledged revision.
+10. Update the visible sync status.
+
+Provide these states:
+
+- Synced
+- Syncing
+- Changes pending
+- Offline
+- Conflict resolution in progress
+- Sync failed
+- Needs attention
+
+Display the last successful sync time.
+
+Do not show successful sync until the server has acknowledged the final revision.
+
+Prevent duplicate writes when the user repeatedly clicks Sync now.
+
+3.4 Fix merge and conflict-resolution defects
+
+Review "mergeCloud()".
+
+The current implementation has different merge behaviour for portfolios, trades, alerts and journal collections. In particular, selecting an entire local non-empty alerts or journal collection can discard records that exist only remotely.
+
+Implement deterministic merging by stable identities and timestamps.
+
+Cover:
+
+- Portfolios
+- Holdings
+- Trades
+- Alerts
+- Journal entries
+- Journal trades
+- Watchlists
+- Watchlist symbols
+- Custom screens
+- Chart preferences
+- Book notes
+- Deep fundamentals
+- Symbol aliases
+- Symbol skips
+- Drawings
+- Saved Pine scripts
+- Active Pine script selections
+
+Preserve user ordering where it is meaningful.
+
+Do not treat a non-empty collection as automatically authoritative.
+
+3.5 Review synchronisation scope
+
+User-created data should follow the account across devices where appropriate.
+
+Review and repair the current local-only policy for:
+
+- Chart drawings
+- Saved Pine scripts
+- Active Pine scripts
+- Chart settings
+- Persistent user preferences
+- Skill reads
+- Recent symbols
+
+Temporary UI state and unsaved editor buffers can remain local.
+
+Raw broker statements, uploaded broker files and sensitive original documents must remain excluded from cloud synchronisation.
+
+Continue sanitising structured records before upload.
+
+3.6 Database and concurrency protection
+
+Make the first cloud-state insert safe when two devices attempt to initialise an account simultaneously.
+
+Use atomic database operations and revision checks.
+
+Test:
+
+- Concurrent initial inserts
+- Concurrent updates
+- Stale revisions
+- Duplicate mutation retries
+- Lost acknowledgements
+- Database failures
+- Offline recovery
+- Account switching
+- Deletion conflicts
+- Two-device editing
+
+Do not falsely report a save as successful when the database did not acknowledge it.
+
+3.7 Required sync tests
+
+Use two independent client instances against the same test database.
+
+Test all the scenarios above, including simultaneous edits to different records and the same record.
+
+Verify that no valid data is lost and no duplicate records are created.
+
+---
+
+PART 4 — LIQUIDITY SCREENER: FIX SIDE-BY-SIDE CHART POSITIONING
+
+Inspect:
+
+- "src/components/liquidity-desk.tsx"
+- "src/components/liquidity-results.tsx"
+- "src/components/liquidity-tape.tsx"
+- Existing candle-chart component
+- Existing chart layout and sizing logic
+
+The selected chart must be structurally associated with the selected result row.
+
+Required desktop behaviour
+
+When a user clicks a stock in the results table:
+
+- The chart should open directly to the right of the result table.
+- It should align vertically with the selected stock row.
+- It must not open at the top of the entire page.
+- The user must not need to scroll away from the selected result to find it.
+- Keep the selected result visibly highlighted.
+- Keep the chart panel visible while navigating the result list.
+- Selecting another result should update the same chart panel.
+- The table should remain usable.
+
+Use an appropriate anchored or sticky layout rather than an arbitrary CSS offset.
+
+Scroll the selected row into view using nearest-position behaviour. Do not jump to the top of the page.
+
+Chart visibility
+
+The complete chart must be visible.
+
+Check:
+
+- Chart dimensions
+- Price scale
+- Time scale
+- Chart controls
+- Labels
+- Annotations
+- Overflow
+- Nested scrolling
+- Available viewport height
+- Resizing
+
+Do not crop the chart inside an unnecessarily constrained scrolling container.
+
+Mobile behaviour
+
+On mobile, show the selected chart directly beneath the selected result or use an appropriate full-width detail layout that retains the result context.
+
+Do not create an obstructive overlay.
+
+Preserve existing functionality
+
+- Full page action
+- Selected stock annotations
+- Sweep and reclaim levels
+- Timeframe selection
+- 4H folded-from-1H logic
+- Existing chart preferences
+- Drawing state
+- Existing chart navigation
+
+Do not save temporary liquidity annotations as permanent user drawings.
+
+Test results near the beginning, middle and end of long lists.
+
+---
+
+PART 5 — PINE SCRIPT EDITOR: MAKE IT VISIBLE, ACCESSIBLE AND FUNCTIONAL
+
+<IMPORTANT: This is a mandatory implementation requirement, not an optional enhancement.>
+
+The user currently cannot find a Pine Script option anywhere in Market Terminal and has not verified whether the existing implementation actually works.
+
+The repository contains Pine-related files, including:
+
+- "src/components/terminal/pine-editor.tsx"
+- "src/lib/kosh/pine.ts"
+- "src/lib/kosh/pine-store.ts"
+
+Do not assume that the existence of these files means the feature is integrated or functional.
+
+First investigate why the editor is not visible or accessible in the actual application.
+
+5.1 Make the editor discoverable in Market Terminal
+
+The Pine Script Editor must have an obvious, permanent and intuitive entry point inside Market Terminal.
+
+Add a visible Pine Editor option to the Terminal's existing tool/control navigation.
+
+Possible placement:
+
+- A clearly labelled Pine Editor button in the Terminal toolbar, or
+- A dedicated item in the existing Terminal side panel/tool navigation.
+
+Choose the location that best fits the current Terminal architecture.
+
+Requirements:
+
+- The label must explicitly say "Pine Editor".
+- It must not be hidden inside an obscure menu.
+- It must be discoverable without guessing.
+- It must be accessible on desktop and mobile.
+- It must have a clear active/selected state.
+- Opening it must not navigate the user away from Market Terminal.
+- Closing it must return the user to the same Terminal context.
+- Preserve the currently selected symbol, timeframe and chart state.
+- It must not disrupt the existing chart layout or watchlist.
+
+If an editor component already exists, integrate and repair it rather than creating a second editor.
+
+5.2 Editor interface
+
+Provide a professional code-editor experience consistent with the existing Kosh design.
+
+The editor should include:
+
+- Code editing area
+- Syntax highlighting
+- Line numbers
+- Automatic indentation
+- Tab handling
+- Bracket matching
+- Error and warning display
+- Clear compilation status
+- Script name
+- Pine version selector where supported
+- Create new script
+- Open saved script
+- Save
+- Save as
+- Rename
+- Delete
+- Run/Add to chart
+- Remove from chart
+- Active script indicator
+
+Include a clear distinction between:
+
+- Saved scripts
+- Scripts currently applied to the chart
+- Unsaved editor changes
+
+Do not silently discard unsaved changes when switching scripts or closing the editor.
+
+5.3 Verify actual Pine execution
+
+The most important requirement is that scripts must actually execute.
+
+Inspect the existing compiler/interpreter in "src/lib/kosh/pine.ts".
+
+Audit the complete flow:
+
+"Editor source → Parsing → Compilation/Validation → Execution → Indicator output → Chart rendering"
+
+Do not stop at syntax highlighting or a successful save.
+
+Verify that:
+
+- Valid scripts compile.
+- Invalid scripts produce meaningful errors.
+- Error messages identify the correct line where possible.
+- Script inputs work.
+- Indicator outputs are calculated.
+- Plots appear on the existing Market Terminal chart.
+- Overlay indicators appear on the price chart.
+- Non-overlay indicators appear in the appropriate separate pane if supported.
+- Values align with the correct candles.
+- Changing the symbol reruns the script.
+- Changing the timeframe reruns the script.
+- New market data updates the indicator.
+- Removing a script removes its output.
+- Switching scripts does not leave old plots behind.
+- Multiple active scripts behave independently.
+- Script settings are preserved.
+- Script execution cannot freeze the Terminal.
+
+Use the existing Terminal chart engine and its existing OHLCV data pipeline.
+
+Do not create a separate charting system for Pine scripts.
+
+5.4 Pine language compatibility
+
+Audit every language feature that the current implementation claims to support.
+
+At minimum, examine:
+
+- "//@version"
+- "indicator()"
+- "strategy()" if supported
+- Variables and reassignment
+- "var"
+- Arithmetic operators
+- Comparison operators
+- Boolean logic
+- Conditional expressions
+- "if" blocks
+- Functions
+- Built-in series
+- Historical indexing such as "close[1]"
+- "open", "high", "low", "close", "volume"
+- "hl2", "hlc3", "ohlc4"
+- "plot()"
+- "plotshape()"
+- "plotchar()"
+- "hline()"
+- "fill()"
+- "barcolor()"
+- "bgcolor()"
+- "input()"
+- "input.int()"
+- "input.float()"
+- "input.bool()"
+- "input.string()"
+- "ta.sma()"
+- "ta.ema()"
+- "ta.rsi()"
+- "ta.atr()"
+- "ta.macd()"
+- "ta.crossover()"
+- "ta.crossunder()"
+- "ta.highest()"
+- "ta.lowest()"
+- "math.*"
+- "color.*"
+- "na"
+- "nz()"
+
+This is an audit checklist, not permission to claim all of these are already supported.
+
+For every construct, classify it as:
+
+1. Fully supported and tested.
+2. Partially supported.
+3. Unsupported.
+4. Rejected with a clear error.
+
+If a construct is partially supported, do not silently produce incorrect results.
+
+If unsupported, explain the limitation in the editor rather than rendering misleading output.
+
+5.5 Pine Script version support
+
+Inspect the current implementation and determine which versions it actually supports.
+
+The UI must not advertise a version that the interpreter cannot execute.
+
+If v5 and v6 are both supported, test both independently.
+
+If only a subset is supported, display that limitation clearly.
+
+Do not claim compatibility with TradingView's complete proprietary Pine runtime.
+
+Do not copy or embed TradingView's proprietary execution engine.
+
+Do not bypass licensing or terms of use.
+
+If implementing additional compatibility requires a substantial interpreter extension, prioritise the syntax used by the user's existing scripts and document the remaining limitations.
+
+5.6 Chart execution and rendering
+
+Test the following end-to-end:
+
+1. Open Market Terminal.
+2. Open Pine Editor.
+3. Create a script.
+4. Enter valid Pine code.
+5. Save it.
+6. Compile it.
+7. Run it.
+8. Confirm the plotted output appears on the actual Terminal chart.
+9. Change timeframe.
+10. Confirm the output recalculates.
+11. Change symbol.
+12. Confirm the output recalculates.
+13. Change an input.
+14. Confirm the output updates.
+15. Remove the indicator.
+16. Confirm the output disappears.
+17. Refresh the application.
+18. Confirm the saved script remains available.
+19. Reopen the editor.
+20. Confirm the correct script and settings are loaded.
+
+Test invalid code, unsupported functions and runtime errors.
+
+5.7 Script storage and cross-device persistence
+
+Inspect "src/lib/kosh/pine-store.ts".
+
+The current script library uses browser local storage. This means saved scripts may not automatically follow the user to another device.
+
+Integrate saved scripts with the repaired account-level synchronisation system.
+
+Requirements:
+
+- Save script source.
+- Save script name.
+- Save Pine version.
+- Save relevant user inputs and settings.
+- Save active script selections.
+- Preserve script IDs.
+- Avoid duplicates during sync.
+- Preserve edits made on either device.
+- Handle deletions safely.
+- Do not sync unsaved editor buffers.
+- Keep execution outputs and temporary compiler state local.
+
+Test two-device script creation, editing, deletion and activation.
+
+5.8 Pine Editor safety and performance
+
+Ensure:
+
+- Script source has reasonable size limits.
+- Execution has bounded computation.
+- Infinite loops cannot freeze the UI.
+- Historical indexing is bounds-safe.
+- Invalid inputs cannot crash the editor.
+- Runtime errors are isolated to the failing script.
+- One script cannot corrupt another script's state.
+- Switching symbols and timeframes cleans up old subscriptions and outputs.
+- Chart instances and listeners are cleaned up correctly.
+
+5.9 Pine Editor acceptance criteria
+
+The feature is not complete merely because the button is visible.
+
+It is complete only when:
+
+- The editor is visibly accessible inside Market Terminal.
+- It opens and closes correctly.
+- A script can be created and edited.
+- A script can be saved and reopened.
+- Valid supported scripts execute.
+- Their outputs render on the actual Terminal chart.
+- Inputs work.
+- Timeframe and symbol changes are handled.
+- Invalid code produces clear errors.
+- Active scripts can be removed.
+- Multiple scripts do not interfere with each other.
+- Saved scripts persist after refresh.
+- Saved scripts sync across devices.
+- The feature has automated regression tests.
+- The workflow has been verified in a real browser.
+
+---
+
+PART 6 — PORTFOLIO AND HOLDINGS AUDIT
+
+Inspect all portfolio-related routes and calculation modules.
+
+Relevant modules include:
+
+- "src/lib/store.ts"
+- "src/lib/kosh/parse.ts"
+- "src/lib/kosh/engine.ts"
+- "src/lib/kosh/portfolio-stats.ts"
+- "src/lib/kosh/portfolio-board.ts"
+- "src/lib/kosh/holding-returns.ts"
+- "src/lib/kosh/xirr.ts"
+- Portfolio and holdings pages
+
+Test every existing action:
+
+- Create portfolio
+- Rename
+- Duplicate
+- Delete
+- Add holding
+- Edit holding
+- Remove holding
+- Import holdings
+- Replace holdings
+- Merge holdings
+- Edit quantities
+- Edit average cost
+- Manage buy lots and dates
+- Switch portfolio
+- Change benchmark
+- Combine portfolios
+- Sort and filter
+- Export
+- Refresh and reload
+- Cross-device access
+
+Check for:
+
+- Duplicate holdings
+- NSE/BSE identity collisions
+- Incorrect quantity aggregation
+- Incorrect average costs
+- Incorrect handling of partial sells
+- Missing dates
+- Incorrect portfolio market value
+- Incorrect invested value
+- Incorrect unrealised and realised profit
+- Incorrect returns
+- Incorrect sector allocation
+- Incorrect benchmark comparisons
+- Missing-history errors
+- Orphaned trade records
+
+Independent calculation validation
+
+Validate:
+
+- Portfolio return
+- Holding return
+- XIRR
+- CAGR
+- Volatility
+- Sharpe ratio
+- Sortino ratio
+- Alpha
+- Beta
+- Correlation
+- Maximum drawdown
+- Calmar ratio
+- Information ratio
+- Downside deviation
+- Benchmark-relative returns
+- Sector-relative returns
+- Contribution to performance
+- Aggregate P/E and other valuation metrics
+
+For each metric:
+
+- Document the formula.
+- Verify input definitions.
+- Check units and annualisation.
+- Test valid cases.
+- Test missing observations.
+- Test zero and negative values.
+- Test short histories.
+- Compare against independent fixtures.
+
+Do not change methodology without identifying and explaining the issue.
+
+---
+
+PART 7 — TRADEBOOK, PATH AND IMPORT AUDIT
+
+Inspect the complete tradebook and import workflow.
+
+Verify:
+
+- Trade identities
+- Buy/sell signs
+- Quantities
+- Prices
+- Dates
+- Lot aggregation
+- Duplicate prevention
+- Import rollback
+- Correction history
+- Historical path construction
+- Price sourcing
+- Reconciliation with current holdings
+- Data persistence
+- Cross-device behaviour
+
+A failed import must never partially corrupt a portfolio.
+
+A failed save must never wipe the last good tradebook.
+
+Do not present synthetic historical holdings as an actual historical account record.
+
+Preserve raw-file privacy and sanitisation.
+
+---
+
+PART 8 — MARKET TERMINAL AND CHART ENGINE
+
+Inspect the Market Terminal separately from the stock-page chart engine.
+
+Test:
+
+- Symbol search
+- NSE/BSE identity
+- Timeframe changes
+- Lookback
+- Log scale
+- Linear scale
+- Chart modes
+- Benchmark comparison
+- Volume
+- Moving averages
+- EMA
+- Bollinger Bands
+- VWAP
+- RSI
+- MACD
+- Stochastic
+- ATR
+- Supertrend
+- Volume profile
+- Structure overlays
+- Pattern overlays
+- Draw tools
+- Magnet mode
+- Drawing selection
+- Drawing deletion
+- Drawing persistence
+- Multi-pane layout
+- Chart resizing
+- Watchlist integration
+- Keyboard shortcuts
+- Fullscreen
+- Pine Editor integration
+
+Check:
+
+- Drawing coordinate drift
+- Price-axis scaling
+- Incorrect time alignment
+- Indicator warm-up
+- Duplicate overlays
+- Stale data
+- Memory leaks
+- Event-listener cleanup
+- Broken touch interactions
+- Clipped controls
+- Persisted drawings appearing on the wrong symbol
+
+Do not merge the independent chart engines.
+
+---
+
+PART 9 — LIQUIDITY AND REVERSAL SCREENER
+
+Audit all underlying detection, scoring and scan infrastructure.
+
+Inspect:
+
+- Sweep and reclaim detection
+- Failed breakdown/breakout detection
+- Swing levels
+- Reclaim candles
+- Follow-through
+- Strong/Potential/Developing classification
+- Scoring
+- Volume adjustments
+- Split-volume treatment
+- Market-cap filtering
+- Exchange identity
+- Portfolio universe
+- Watchlist universe
+- NSE/BSE universe
+- Timeframes
+- 4H folding
+- Scan cursor
+- Batch progression
+- Resume
+- Stop
+- Lock and lease handling
+- Cache keys
+- Forward statistics
+- Duplicate prevention
+- Result filtering
+- Sorting
+- Export
+- Comparison
+
+Repair:
+
+- Exchange identity loss between client and server.
+- Stale or inconsistent market-cap cache states.
+- Excessive retry cooldown after failed market-cap fetches.
+- Concurrent duplicate quote requests.
+- Failed database writes being treated as successful persistence.
+- Old scan workers writing after lease loss.
+- Incomplete scans being presented as full scans.
+- Result filters being confused with universe-level filters.
+- Incomplete forward paths being treated as losses.
+- Look-ahead bias.
+- Duplicate historical event counting.
+
+Do not claim full universe coverage unless it has actually been scanned.
+
+---
+
+PART 10 — SCREENERS, STOCK RESEARCH AND FINANCIAL ANALYTICS
+
+Audit all existing screeners and stock-research routes.
+
+Verify:
+
+- Search
+- Filters
+- Sorting
+- Pagination
+- Saved screens
+- Market-cap filtering
+- Sector filtering
+- Valuation filters
+- Fundamentals
+- Financial statements
+- Growth
+- Profitability
+- Leverage
+- Cash flow
+- Ownership
+- Peer comparisons
+- Historical valuation
+- Results
+- News
+- AI analysis
+- Export
+
+Check reporting periods, consolidated versus standalone figures, units, annualisation, missing quarters, stale data and inconsistent sources.
+
+AI must not invent missing financial data or present interpretations as facts.
+
+---
+
+PART 11 — RRG, MARKET FLOWS AND INDEX ANALYTICS
+
+Inspect:
+
+- RRG formulas
+- Benchmark alignment
+- Data series
+- Date alignment
+- Duplicate dates
+- Missing prices
+- Corporate-action adjustments
+- Warm-up periods
+- Quadrant classification
+- Historical replay
+- Timeframes
+- Sector membership
+- Index membership
+- Registry freshness
+- Chart rendering
+- Tooltip values
+- AI commentary
+
+Verify market-flow sources, dates, categories, currency, units, gross/net calculations, missing dates and historical comparability.
+
+Do not present Kosh's own RRG methodology as an exact reproduction of a proprietary external formula.
+
+---
+
+PART 12 — ALL REMAINING FEATURES
+
+Audit every remaining route and user-facing control, including:
+
+- Watchlists
+- Alerts
+- Results Calendar
+- Index pages
+- Market overview
+- Sector rotation
+- Research tools
+- Valuation tools
+- Notes
+- AI features
+- Custom screens
+- Imports and exports
+- Navigation
+- Authentication
+- Account controls
+- Theme and preferences
+
+For every button, dropdown, tab, filter, sort control, date picker, slider, modal and keyboard shortcut:
+
+1. Verify that it is connected to the correct action.
+2. Verify that the action works.
+3. Verify that success and failure are communicated.
+4. Verify persistence where appropriate.
+5. Verify that unrelated state is not changed.
+6. Verify keyboard accessibility.
+7. Verify mobile usability.
+
+Do not leave decorative or inert controls.
+
+---
+
+PART 13 — API, SECURITY AND DATA PROVIDER AUDIT
+
+Review every route under "src/routes/api/" and every server function.
+
+Check:
+
+- Authentication
+- Account-level data isolation
+- Request validation
+- Symbol validation
+- Exchange mapping
+- Supported intervals
+- Supported ranges
+- Batch limits
+- Rate limits
+- Timeouts
+- Retries
+- Caching
+- Stale data
+- Provider errors
+- Sensitive data logging
+- AI quota protection
+- SQL parameterisation
+- Error handling
+
+Specific requirement:
+
+"/api/ohlc" must validate symbol, interval and range combinations and enforce sensible request bounds.
+
+Review "/api/quote", "/api/screener", "/api/rrg" and all other endpoints for similar issues.
+
+Ensure rate-limit identity is derived from trusted deployment infrastructure, not blindly from a caller-controlled forwarding header.
+
+Ensure every account database query is scoped to the authenticated user.
+
+Ensure provider failures do not generate plausible but false results.
+
+---
+
+PART 14 — UI AND RESPONSIVE AUDIT
+
+Test the entire application on:
+
+- Desktop
+- Tablet
+- Mobile
+
+Check:
+
+- Horizontal overflow
+- Vertical overflow
+- Sticky elements
+- Nested scrolling
+- Chart clipping
+- Dialog positioning
+- Dropdown positioning
+- Table widths
+- Column clipping
+- Touch target sizes
+- Keyboard navigation
+- Focus management
+- Modal closing
+- Loading states
+- Empty states
+- Error states
+- Navigation
+- Theme consistency
+
+Preserve the current Kosh design. Repair defects without redesigning the product.
+
+The Pine Editor and liquidity chart must receive specific desktop and mobile testing.
+
+---
+
+PART 15 — TESTING AND VERIFICATION
+
+Run:
+
+- Typecheck
+- Full test suite
+- Focused calculation tests
+- Sync and concurrency tests
+- Portfolio tests
+- Import and tradebook tests
+- Screener tests
+- Scan-lock tests
+- RRG tests
+- Pine interpreter tests
+- Pine chart-rendering tests
+- API validation tests
+- Lint
+- Production build
+- Database migration checks
+- Authentication invariant checks
+
+Do not remove failing tests or weaken assertions.
+
+Investigate all existing failures.
+
+If previous script-level tests fail, reproduce them and fix their underlying causes instead of bypassing them.
+
+Browser verification
+
+Use an actual browser to verify the rendered application and interactions.
+
+At minimum test:
+
+- Sign in and sign out
+- Two-device sync
+- Manual Sync now
+- Portfolio creation and editing
+- Holdings
+- Import
+- Watchlists
+- Alerts
+- Screener filters and sorting
+- Liquidity chart placement
+- Market Terminal chart controls
+- Drawings
+- Pine Editor visibility
+- Pine script creation
+- Pine script compilation
+- Pine script execution
+- Pine indicator rendering
+- Script saving and reopening
+- Timeframe changes
+- Symbol changes
+- RRG
+- Results Calendar
+- Mobile layout
+
+Check browser console errors, failed requests, hydration problems, broken assets and runtime exceptions.
+
+A successful HTTP response does not prove that an interaction works.
+
+---
+
+PART 16 — FINAL DELIVERY REPORT
+
+Provide a detailed report containing:
+
+A. Baseline
+
+- Starting commit
+- Final commit
+- Existing test status
+- Build status
+
+B. Defect register
+
+For every issue:
+
+- Severity
+- Feature
+- Root cause
+- Files changed
+- Repair
+- Test
+- Verification
+
+C. Synchronisation
+
+Explain:
+
+- Automatic sync
+- Manual Sync now
+- Conflict handling
+- Deletion handling
+- Offline recovery
+- What syncs
+- What remains local
+- What is never uploaded
+- Two-device testing
+
+D. Liquidity screener
+
+Explain:
+
+- Chart placement
+- Row anchoring
+- Scrolling behaviour
+- Desktop verification
+- Mobile verification
+
+E. Pine Script Editor
+
+Explicitly report:
+
+- Why it was not visible in Market Terminal.
+- What navigation or UI change made it accessible.
+- Supported Pine versions.
+- Supported syntax.
+- Unsupported syntax.
+- Compilation behaviour.
+- Execution behaviour.
+- Actual chart-rendering behaviour.
+- Input behaviour.
+- Script persistence.
+- Cross-device script synchronisation.
+- Desktop and mobile verification.
+- Tests performed.
+
+Provide at least one actual working test script and confirm its plotted values appeared on the real Market Terminal chart.
+
+Use a simple SMA or EMA example as the first smoke test, followed by a script using user inputs and a crossover condition.
+
+Do not claim full TradingView parity.
+
+F. Calculation validation
+
+List the financial calculations tested, formulas and test results.
+
+G. API and security
+
+List endpoints reviewed, defects repaired and remaining limitations.
+
+H. Final tests
+
+Report actual results for:
+
+- Typecheck
+- Focused tests
+- Full tests
+- Lint
+- Build
+- Migrations
+- Browser QA
+- Production preview
+- Live market-data validation
+
+I. Remaining issues
+
+List every unresolved issue, severity, reason and user impact.
+
+---
+
+FINAL ACCEPTANCE CRITERIA
+
+The work is complete only when all of the following are satisfied:
+
+1. Existing user data remains intact.
+2. Automatic account synchronisation works reliably.
+3. Manual Sync now performs a real, acknowledged sync.
+4. Conflicting device edits are resolved safely.
+5. Alerts and journal entries from both devices are preserved.
+6. Appropriate user-created drawings and Pine scripts sync across devices.
+7. Raw broker files remain excluded from cloud sync.
+8. Liquidity screener charts appear alongside the selected result row.
+9. The complete chart is visible and usable.
+10. Existing annotations and chart behaviour remain intact.
+11. Financial calculations pass independent test fixtures.
+12. APIs have appropriate validation and protection.
+13. Existing buttons, filters, sorting and exports have been exercised.
+14. Pine Editor is visibly accessible inside Market Terminal.
+15. Pine Editor opens and closes without disrupting the chart.
+16. Supported Pine scripts compile and execute.
+17. Script output actually renders on the existing Terminal chart.
+18. Script inputs and timeframe/symbol changes work.
+19. Scripts can be saved and reopened.
+20. Saved scripts sync across devices.
+21. Unsupported syntax is clearly rejected.
+22. Typecheck passes.
+23. Production build passes.
+24. The full test suite is green, or any remaining failures are transparently documented and genuinely external.
+25. Actual browser QA has been completed on desktop and mobile.
+26. The final report accurately distinguishes tested functionality from unverified assumptions.
+
+Begin with the current repository and implement the repairs. Do not spend the session on unrelated enhancements. Prioritise correctness, data integrity, reliable synchronisation, visible and functional Pine Script integration, and repair of existing application defects.

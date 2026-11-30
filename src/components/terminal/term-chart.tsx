@@ -213,6 +213,7 @@ export function TermChart({
   const [view, setView] = useState({ start: 0, count: TF_VIEW[interval] || 180 });
   const [inds, setInds] = useState<IndFlags>({ sma20: false, ema21: false, bb: false, vwap: false, rsi: false, macd: false });
   const [pinePlots, setPinePlots] = useState<PinePlot[]>([]);
+  const [pineOpen, setPineOpen] = useState(false);
   const onPine = useCallback((plots: PinePlot[]) => setPinePlots(plots), []);
   const [tool, setTool] = useState<ToolId>("pan");
   const [keepDraw, setKeepDraw] = useState(false);
@@ -653,6 +654,18 @@ export function TermChart({
         </button>
         <button
           type="button"
+          aria-pressed={pineOpen}
+          aria-label="Pine Editor"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPineOpen((open) => !open);
+          }}
+          className={cn("h-7 rounded-sm px-2 text-[11px] font-medium", pineOpen ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}
+        >
+          Pine Editor
+        </button>
+        <button
+          type="button"
           aria-expanded={drawOpen}
           aria-label="Drawing tools"
           onClick={(e) => {
@@ -939,8 +952,8 @@ export function TermChart({
               : null}
             {sma20 ? poly(sma20, CHART) : null}
             {ema21 ? poly(ema21, WARN) : null}
-            {pinePlots.map((plot, index) => (
-              <g key={`${plot.title}-${index}`}>{poly(plot.values, plot.color)}</g>
+            {pinePlots.filter((plot) => plot.overlay).map((plot, index) => (
+              <g key={`${plot.title}-${index}`}>{poly(chartMode === "bench" ? plot.values : plot.values.slice(view.start, view.start + view.count), plot.color)}</g>
             ))}
             {vw ? poly(vw, WARN) : null}
             {style === "line"
@@ -1043,6 +1056,25 @@ export function TermChart({
         </IconBtn>
       </div>
 
+      {pinePlots.filter((plot) => !plot.overlay).map((plot, index) => {
+        const values = chartMode === "bench" ? plot.values : plot.values.slice(view.start, view.start + view.count);
+        const nums = values.filter((v): v is number => v != null && Number.isFinite(v));
+        if (nums.length < 2) return null;
+        const lo = Math.min(...nums);
+        const hi = Math.max(...nums);
+        const span = hi - lo || 1;
+        const h = 46;
+        const pts = values.flatMap((v, i) => (v == null || !Number.isFinite(v) ? [] : [`${xAt(i).toFixed(1)},${(4 + ((hi - v) / span) * (h - 8)).toFixed(1)}`]));
+        return (
+          <div key={`${plot.title}-${index}`} className="shrink-0 border-t border-border px-2 py-1">
+            <p className="text-[10px] text-subtle">{plot.title} · separate from the price scale · last {nums[nums.length - 1].toFixed(2)}</p>
+            <svg width={size.w} height={h} className="block w-full">
+              <polyline fill="none" stroke={plot.color} strokeWidth="1.2" points={pts.join(" ")} />
+            </svg>
+          </div>
+        );
+      })}
+
       {patternsOn && patterns.length ? (
         <div className="shrink-0 border-t border-border px-2 py-1 text-[11px] text-muted">
           {patterns.map((h) => `${h.label} · ${patternStatusLabel(h.status)}`).join(" · ")}
@@ -1075,7 +1107,7 @@ export function TermChart({
         ))}
         <span className="ml-auto text-[10px] text-subtle">{volMissing ? "Volume unavailable" : "RAW OHLC"}</span>
       </div>
-      <PineDock bars={bars} onPlots={onPine} />
+      <PineDock bars={chartMode === "bench" ? shown : bars} onPlots={onPine} open={pineOpen} onOpenChange={setPineOpen} />
     </section>
   );
   return card;
