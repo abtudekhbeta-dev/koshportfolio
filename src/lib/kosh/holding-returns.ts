@@ -69,7 +69,10 @@ export function holdingReturn(input: {
     true,
     asOf,
   );
-  const mine = input.unrealPct;
+  // Compare price returns over the same observation window. Unrealized P&L % can
+  // use broker cost basis (including fees/lot weighting), so it is not a valid
+  // substitute for a buy-date-to-current market return.
+  const mine = retFromDay(input.bars, earliest);
   const nifty = retFromDay(input.niftyBars, earliest);
   const sector = retFromDay(input.sectorBars, earliest);
   const total = input.totalUnreal;
