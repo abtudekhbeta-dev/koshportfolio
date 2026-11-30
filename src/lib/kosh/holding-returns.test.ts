@@ -41,4 +41,25 @@ describe("holdingReturn", () => {
     assert.ok(r.vsNifty != null && r.vsNifty > 0);
     assert.equal(r.contrib, 30);
   });
+  it("compares market-price return with the index over the same dates, not broker cost basis", () => {
+    const stock = bars("2025-01-15", 100, 20, 0.01);
+    const nifty = bars("2025-01-15", 100, 20, 0.005);
+    const r = holdingReturn({
+      date: "2025-01-15",
+      avg: 80, // Cost-basis return is 50%, intentionally different from market return.
+      qty: 10,
+      px: stock.at(-1)!.c,
+      value: 10 * stock.at(-1)!.c,
+      unreal: 10 * (stock.at(-1)!.c - 80),
+      unrealPct: 50,
+      bars: stock,
+      niftyBars: nifty,
+      asOf: Date.parse("2025-02-04T00:00:00Z"),
+    });
+    const stockReturn = (stock.at(-1)!.c / stock[0].c - 1) * 100;
+    const indexReturn = (nifty.at(-1)!.c / nifty[0].c - 1) * 100;
+    assert.ok(Math.abs((r.vsNifty ?? 0) - (stockReturn - indexReturn)) < 1e-9);
+    assert.notEqual(r.vsNifty, 50 - indexReturn);
+  });
+
 });
