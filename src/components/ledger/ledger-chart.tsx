@@ -531,7 +531,7 @@ export function LedgerChart({
       applied.current = viewNonce;
     } else if (logical) chart.timeScale().setVisibleLogicalRange(logical);
     setFrame((n) => n + 1);
-  }, [points, chartType, indicators, intra, range, viewNonce, alive, theme, pinePlots, bars]);
+  }, [points, chartType, indicators, intra, range, viewNonce, alive, theme, pinePlots, bars, logScale]);
 
   useEffect(() => {
     const price = priceRef.current;
