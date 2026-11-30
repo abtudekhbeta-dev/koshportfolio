@@ -35,7 +35,7 @@ Regression tests were added for all six changes.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-The latest PR workflow run on the pre-fix merge commit failed because `src/routes/value.tsx` contained a malformed `useMemo` expression (a missing closing parenthesis), which caused TypeScript, lint, and production build to fail. This has been corrected in commit `9157651`; a new workflow run has not yet been observed. Script tests (195) and domain tests (753) passed in the failed run. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); details are printed in the CI log. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
+The latest workflow run (`46342572139`) passed TypeScript, 195 script tests, lint, and the production build, but the domain-test suite failed because the new strict RRG date validator had an incorrectly escaped digit regex. The regex has been corrected in commit `2612ad7`; a rerun against that commit has not yet been observed. Dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical). A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
