@@ -12,6 +12,8 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 6. **Import file-size protection:** holdings/trade imports reject files above 15 MB before reading bytes, preventing oversized spreadsheet/CSV uploads from consuming excessive browser memory.
 7. **RRG calendar validation:** imported and aligned RRG dates now require valid ISO calendar dates (not merely a `YYYY-MM-DD` shape), so impossible dates such as 2024-02-30 are rejected while valid leap days are retained. Regression tests were added for alignment and date parsing.
 8. **Historical RRG date input:** the API now rejects malformed or impossible `asOf` dates with a clear 400 response rather than silently ignoring malformed values or calculating against an impossible date.
+9. **RRG series-quality reporting:** direct series assessment now records impossible calendar dates and excludes them from the observed span; regression coverage added.
+10. **Responsive RRG chart interaction:** pointer-to-data conversion now uses the SVG screen transform, avoiding incorrect hover/zoom/click mapping when the fixed viewBox is letterboxed at different viewport aspect ratios.
 
 Regression tests were added for all six changes.
 
@@ -31,11 +33,12 @@ Regression tests were added for all six changes.
 - OHLC resampling/session boundaries/time-zone/DST and chart-indicator consistency.
 - **API access controls:** cost-bearing POST routes `/api/note`, `/api/ingest`, `/api/rrg`, and `/api/market-flows` do not visibly enforce the shared session middleware. `/api/note` and `/api/ingest` have per-instance in-memory IP limits, but `/api/rrg` and `/api/market-flows` AI calls do not show route-level throttling; `/api/note` also lacks a request-body size cap. `/api/flows-refresh` has a per-instance 15-second gate but joins/awaits the refresh on each request, so it is not an access-control boundary. Confirm deployment/platform gating and add route-level controls before treating these endpoints as safe against unauthenticated cost abuse. Public market-data GET endpoints are expected to be public.
 - **Dependency security:** npm audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical). The critical finding is in `better-auth` (the audit suggests 1.7.29, outside the current `~1.6.30` range); other high findings include `brace-expansion`, `fast-uri`, `source-map-js`, `vite`, `zod`, and `xlsx`. SheetJS `xlsx` reports prototype-pollution and ReDoS advisories with no fix available. Do not run blind `npm audit fix --force`; auth-library upgrades and XLSX replacement require compatibility/security review.
+- **RRG store read validation:** `loadSeries` trusts parsed static JSON shape beyond symbol matching; malformed row schema, duplicate dates, invalid dates/closes, or non-array `rows` could make a stored series fail or propagate bad values. Add defensive validation at read time (without silently repairing price data).
 - API rate limiting, error handling, caching, input validation, and auth/privacy review.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-The latest workflow run (`46342572139`) passed TypeScript, 195 script tests, lint, and the production build, but the domain-test suite failed because the new strict RRG date validator had an incorrectly escaped digit regex. The regex has been corrected in commit `2612ad7`; a rerun against that commit has not yet been observed. Dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical). A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
+Workflow run `46342797309` (commit `45ac37b`) passed TypeScript, 195 script tests, 755 domain tests, lint, and production build. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); this audit step is non-blocking, so the workflow concluded successfully. Subsequent commits add invalid-date quality reporting and responsive SVG pointer mapping; those latest changes are awaiting another CI run. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
