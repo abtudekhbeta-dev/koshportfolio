@@ -16,6 +16,7 @@ export const Route = createFileRoute("/api/trend-template")({
         };
         const parsed = sanitizeTrendConfig(body.config || {});
         if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+        const config = parsed.config;
         const side: TrendSide = body.side === "bear" ? "bear" : "bull";
         const symbols = [...new Set((body.symbols || []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 12);
         if (!symbols.length) return Response.json({ error: "Name at least one symbol." }, { status: 400 });
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/api/trend-template")({
             };
           }
           const done = excludeForming ? completedDaily(pack.bars, now) : { bars: pack.bars, droppedForming: false };
-          const result = evaluateTrend(symbol, done.bars, benchBars, parsed.config, side);
+          const result = evaluateTrend(symbol, done.bars, benchBars, config, side);
           return {
             ...result,
             name: pack.name || symbol,
