@@ -24,6 +24,7 @@ describe("holdingReturn", () => {
 
   it("counts days and beats the index when the name did more than Nifty", () => {
     const nifty = bars("2025-01-15", 100, 200, 0.0004);
+    const stock = bars("2025-01-15", 100, 182, Math.pow(1.3, 1 / 181) - 1);
     const r = holdingReturn({
       date: "2025-01-15",
       avg: 100,
@@ -32,6 +33,7 @@ describe("holdingReturn", () => {
       value: 1300,
       unreal: 300,
       unrealPct: 30,
+      bars: stock,
       niftyBars: nifty,
       totalUnreal: 1000,
       asOf: Date.parse("2025-07-15T00:00:00Z"),
