@@ -30,32 +30,20 @@ function solve(flows: { t: number; v: number }[]): { rate: number | null; note: 
   const neg = sorted.some((f) => f.v < 0);
   if (!pos || !neg) return { rate: null, note: "XIRR unavailable — cash flows do not change sign." };
 
-  const newton = () => {
-    let r = 0.1;
-    for (let i = 0; i < 60; i++) {
-      const y = npv(r);
-      const d = (npv(r + 1e-6) - y) / 1e-6;
-      if (!Number.isFinite(y) || !Number.isFinite(d) || Math.abs(d) < 1e-12) return null;
-      const next = r - y / d;
-      if (!Number.isFinite(next) || next <= -0.9 || next > 10) return null;
-      if (Math.abs(next - r) < 1e-8) return Math.abs(npv(next)) < 1 ? next : null;
-      r = next;
-    }
-    return Math.abs(npv(r)) < 1 ? r : null;
-  };
-
   const bisect = (lo0: number, hi0: number): number | null => {
     let lo = lo0;
     let hi = hi0;
     let flo = npv(lo);
     let fhi = npv(hi);
-    if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo * fhi > 0) return null;
-    for (let i = 0; i < 80; i++) {
+    if (!Number.isFinite(flo) || !Number.isFinite(fhi) || (flo !== 0 && fhi !== 0 && Math.sign(flo) === Math.sign(fhi))) return null;
+    if (flo === 0) return lo;
+    if (fhi === 0) return hi;
+    for (let i = 0; i < 100; i++) {
       const mid = (lo + hi) / 2;
       const fm = npv(mid);
       if (!Number.isFinite(fm)) return null;
-      if (Math.abs(fm) < 1e-6 || hi - lo < 1e-8) return mid;
-      if (flo * fm <= 0) {
+      if (Math.abs(fm) < 1e-7 || hi - lo < 1e-10) return mid;
+      if (Math.sign(flo) !== Math.sign(fm)) {
         hi = mid;
         fhi = fm;
       } else {
@@ -66,15 +54,35 @@ function solve(flows: { t: number; v: number }[]): { rate: number | null; note: 
     return (lo + hi) / 2;
   };
 
-  const a = newton();
-  const b = bisect(-0.9, 5);
-  if (a != null && b != null && Math.abs(a - b) > 0.02) {
-    const c = bisect(Math.min(a, b) + 0.05, 8);
-    if (c != null && Math.abs(c - a) > 0.02 && Math.abs(c - b) > 0.02) {
-      return { rate: null, note: "XIRR ambiguous / multiple solutions." };
+  // Non-conventional flows (buy, sell, buy again, terminal value) can have
+  // multiple valid IRRs. Search in log(1+r) space to resolve low and high rates
+  // more evenly, then bracket every sign-changing root rather than trusting
+  // Newton's initial guess to find only one.
+  const MIN_RATE = -0.9;
+  const MAX_RATE = 10;
+  const steps = 2048;
+  const minLog = Math.log(1 + MIN_RATE);
+  const maxLog = Math.log(1 + MAX_RATE);
+  const roots: number[] = [];
+  let previousRate = MIN_RATE;
+  let previousNpv = npv(previousRate);
+  for (let i = 1; i <= steps; i++) {
+    const rate = Math.exp(minLog + ((maxLog - minLog) * i) / steps) - 1;
+    const value = npv(rate);
+    if (Number.isFinite(value) && Number.isFinite(previousNpv)) {
+      if (value === 0) roots.push(rate);
+      else if (previousNpv === 0) roots.push(previousRate);
+      else if (Math.sign(previousNpv) !== Math.sign(value)) {
+        const root = bisect(previousRate, rate);
+        if (root != null) roots.push(root);
+      }
     }
+    previousRate = rate;
+    previousNpv = value;
   }
-  const pick = a ?? b;
+  const uniqueRoots = roots.sort((x, y) => x - y).filter((root, index, all) => index === 0 || Math.abs(root - all[index - 1]) > 1e-4);
+  if (uniqueRoots.length > 1) return { rate: null, note: "XIRR ambiguous / multiple solutions." };
+  const pick = uniqueRoots[0] ?? null;
   if (pick == null || !Number.isFinite(pick)) return { rate: null, note: "XIRR unavailable — no root in range." };
   return { rate: pick * 100, note: null };
 }
