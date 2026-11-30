@@ -24,6 +24,7 @@ Regression tests were added for all three changes.
 - Screener indicator definitions and look-ahead/retest/VCP edge cases.
 - RRG common-date alignment, duplicate/invalid data rejection, parameter validation, and quadrant boundaries.
 - OHLC resampling/session boundaries/time-zone/DST and chart-indicator consistency.
+- **API access controls:** direct AI routes (`/api/note`, `/api/ingest`) use in-memory IP rate limits but do not visibly call the shared auth middleware in the route handlers. Confirm deployment auth/platform gating and assess route-level session checks before changing behavior. `/api/flows-refresh` also has an in-memory throttle and can trigger upstream refresh work. Public market-data endpoints are expected to be public, but cost-bearing endpoints need separate review.
 - API rate limiting, error handling, caching, input validation, and auth/privacy review.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
