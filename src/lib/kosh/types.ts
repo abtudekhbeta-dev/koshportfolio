@@ -370,8 +370,18 @@ export type FilledPrice = {
 };
 
 /** Point-in-time reconstruction from the trade file. Not the current mix. */
+export type PathOversell = {
+  symbol: string;
+  name: string;
+  date: string;
+  requestedQty: number;
+  availableQty: number;
+  unmatchedQty: number;
+};
+
 export type PathPack = {
   nav: PathPoint[];
+  oversells: PathOversell[];
   xirr: number | null;
   twr: number | null;
   twrCagr: number | null;
