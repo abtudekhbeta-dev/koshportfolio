@@ -107,9 +107,9 @@ function Home() {
     refetchInterval: isIstSession() ? 20_000 : 120_000,
   });
 
-  const liveIds = ports.map((p) => p.id);
-  const picked = resolveCombine(combineIds, liveIds);
-  const pickedSet = new Set(picked);
+  const liveIds = useMemo(() => ports.map((p) => p.id), [ports]);
+  const picked = useMemo(() => resolveCombine(combineIds, liveIds), [combineIds, liveIds]);
+  const pickedSet = useMemo(() => new Set(picked), [picked]);
   const ready = quotes.isSuccess && !!quotes.data;
   const totals = useMemo(() => {
     const byId = new Map<string, BoardTotals>();
@@ -121,7 +121,7 @@ function Home() {
     if (!quotes.data || !picked.length) return null;
     const lines = ports.filter((p) => pickedSet.has(p.id)).flatMap((p) => linesFor(p.holdings, quotes.data || []));
     return combineLines(lines);
-  }, [ports, quotes.data, picked.join("|")]);
+  }, [ports, quotes.data, picked, pickedSet]);
   const heatRows = useMemo(() => {
     if (!quotes.data) return [] as HeatInput[];
     const out: HeatInput[] = [];
@@ -144,7 +144,7 @@ function Home() {
       }
     }
     return out;
-  }, [ports, quotes.data, picked.join("|")]);
+  }, [ports, quotes.data, picked]);
 
   useEffect(() => {
     if (!menuId) return;
