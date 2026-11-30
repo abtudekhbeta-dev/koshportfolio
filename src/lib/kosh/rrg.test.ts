@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignCloses, assessSeries, computeRrg, quadrantOf, wma } from "./rrg.ts";
-import { ingestOfficialCsv, importBatch } from "./rrg-import.ts";
+import { ingestOfficialCsv, importBatch, toIso } from "./rrg-import.ts";
 
 function series(start: number, values: number[], from = "2024-01-01") {
   return values.map((close, index) => {
@@ -25,6 +25,24 @@ describe("rrg engine", () => {
     assert.deepEqual(aligned.rows.map((row) => row.date), ["2024-01-04"]);
     assert.ok(aligned.rejected.some((row) => row.reason.includes("duplicate")));
     assert.deepEqual(aligned.benchmarkOnly, ["2024-01-02", "2024-01-03"]);
+  });
+
+  it("rejects impossible dates while retaining valid leap-day sessions", () => {
+    const aligned = alignCloses(
+      [{ date: "2024-02-29", close: 10 }, { date: "2024-02-30", close: 11 }],
+      [{ date: "2024-02-29", close: 10 }, { date: "2024-02-30", close: 12 }],
+    );
+    assert.deepEqual(aligned.rows.map((row) => row.date), ["2024-02-29"]);
+    assert.equal(aligned.rejected.length, 2);
+    assert.ok(aligned.rejected.every((row) => row.reason.includes("date")));
+  });
+
+  it("normalizes imported date formats but rejects impossible calendar days", () => {
+    assert.equal(toIso("29/02/2024"), "2024-02-29");
+    assert.equal(toIso("29 Feb 2024"), "2024-02-29");
+    assert.equal(toIso("2024-02-30"), null);
+    assert.equal(toIso("31/04/2024"), null);
+    assert.equal(toIso("2023-02-29"), null);
   });
 
   it("sorts an out-of-order file and flags it", () => {
