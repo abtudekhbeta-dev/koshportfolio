@@ -465,8 +465,8 @@ export function parseHoldingWhen(raw: unknown): { date: string | null; boughtAt:
   }
   const isoTry = Date.parse(s);
   const m =
-    s.match(/^(\d{1,2})[/.-](\d{1,2})[\/\-.](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/) ||
-    s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    s.match(/^(\d{1,2})[/.-](\d{1,2})[-/.](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/) ||
+    s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (m) {
     let y: number, mo: number, d: number, hh = 0, mm = 0, ss = 0;
     if (m[1].length === 4) {
