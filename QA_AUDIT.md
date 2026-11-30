@@ -40,7 +40,7 @@ Regression tests were added for the calculation, import, and date-validation cha
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-Workflow run `46343019538` (commit `53eb70d`) passed TypeScript, 195 script tests, 755 domain tests, lint, and production build. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); this audit step is non-blocking, so the workflow concluded successfully. Later commits add plot-bounds/pointer-cancellation and wheel-scroll behavior and are awaiting another CI run. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
+Workflow run `46343237511` (commit `f626775`) passed TypeScript, 195 script tests, 756 domain tests, lint (0 errors, 49 warnings), and production build. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); it is non-blocking, so the workflow concluded successfully. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
