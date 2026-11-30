@@ -176,7 +176,8 @@ describe("xlsx workbook", () => {
     const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
     const h = await parseSpreadsheet(buf);
     assert.equal(h.length, 6);
-    assert.ok(h.find((x) => x.symbol === "ESCORTS")?.avg! > 3000);
+    const escorts = h.find((x) => x.symbol === "ESCORTS");
+    assert.ok(escorts && escorts.avg != null && escorts.avg > 3000);
     assert.equal(h.find((x) => x.symbol === "STALLION")?.qty, 444);
     assert.equal(h.find((x) => x.symbol === "NPST")?.qty, 60);
     assert.equal(h.find((x) => x.symbol === "DWARKESH")?.qty, 1050);
