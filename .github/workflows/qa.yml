@@ -40,6 +40,10 @@ jobs:
         id: lint
         continue-on-error: true
         run: npm run lint
+      - name: Dependency audit
+        id: audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
       - name: Report results
         if: always()
         run: |
@@ -47,6 +51,7 @@ jobs:
           echo "Script tests: ${{ steps.scripts.conclusion }}"
           echo "Domain tests: ${{ steps.domain.conclusion }}"
           echo "Lint: ${{ steps.lint.conclusion }}"
+          echo "Dependency audit: ${{ steps.audit.conclusion }}"
           if [[ "${{ steps.typecheck.conclusion }}" != "success" || "${{ steps.scripts.conclusion }}" != "success" || "${{ steps.domain.conclusion }}" != "success" || "${{ steps.lint.conclusion }}" != "success" ]]; then
             exit 1
           fi
