@@ -9,8 +9,9 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 3. **Daily P&L guardrail disclosure:** the metric description now matches the code: moves above 25% are retained and flagged for review (not silently ignored). Tests cover both large moves and invalid input.
 4. **XIRR root ambiguity:** the solver now scans a bounded rate range in log(1+r) space and brackets sign-changing roots. If multiple valid roots are found, it returns an ambiguity note instead of selecting a root based on an arbitrary Newton starting point.
 5. **Trade Path oversells:** sells that exceed reconstructed earlier holdings no longer silently discard the unmatched quantity. Path now exposes an oversell diagnostic and the UI shows a visible warning with symbol/date/unmatched quantity; it does not invent short positions.
+6. **Import file-size protection:** holdings/trade imports reject files above 15 MB before reading bytes, preventing oversized spreadsheet/CSV uploads from consuming excessive browser memory.
 
-Regression tests were added for all five changes.
+Regression tests were added for all six changes.
 
 ## Important methodology notes (not automatically defects)
 - **Portfolio historical chart:** `buildMixPath` is explicitly a *current-mix* reconstruction using today's weights applied to each name's historical returns. It is not the user's actual historical portfolio performance and must not be confused with the dated trade-book `Path` reconstruction.
@@ -20,7 +21,7 @@ Regression tests were added for all five changes.
 - **Trade-path prices:** code comments and UI indicate historical closing-price fills are fallbacks when actual execution prices are missing. These should remain visibly distinguished from execution data.
 
 ## Review items requiring further QA
-- Full transaction parsing/import edge cases across broker formats; particularly ambiguous date formats, duplicate fills, partial sells, split/bonus adjustments, and missing cost basis. Oversell reporting is now covered, but imported broker-specific oversell/short semantics still need validation.
+- Full transaction parsing/import edge cases across broker formats; particularly ambiguous date formats, duplicate fills, partial sells, split/bonus adjustments, and missing cost basis. Oversell reporting and import size limits are covered, but broker-specific oversell/short semantics still need validation.
 - XIRR/TWR against independent hand-calculated examples for multi-lot, partial-sale, dividend/cash-flow, and zero/negative cash-flow edge cases. XIRR root search is bounded to −90% through +1000% and can miss tangent roots or roots outside that interval.
 - Benchmark alignment and risk statistics (beta, alpha, Sharpe, Sortino, volatility, max drawdown, information ratio) against an independent spreadsheet/reference implementation, including insufficient history and missing sessions.
 - Screener indicator definitions and look-ahead/retest/VCP edge cases.
