@@ -27,12 +27,12 @@ export function WatchBoard({
   rows: ScreenRow[];
   loading?: boolean;
 }) {
-  const map = new Map(rows.map((r) => [r.symbol.toUpperCase(), r]));
   const [sort, setSort] = useState<{ key: "last" | "day" | "rsi" | "vol" | "off" | null; dir: SortDir }>({
     key: null,
     dir: null,
   });
   const list = useMemo(() => {
+    const map = new Map(rows.map((r) => [r.symbol.toUpperCase(), r]));
     const raw = symbols.map((s) => {
       const id = listingId(s);
       const label = listingLabel(id);
