@@ -3,6 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { AppProviders } from "@/components/app-providers";
 import { NotFound } from "@/components/not-found";
+import { BuildStamp } from "@/components/build-stamp";
 import appCss from "../styles.css?url";
 
 const THEME_BOOT = `(function(){try{var t=JSON.parse(localStorage.getItem("kosh-v2")||"{}");var th=(t.state&&t.state.theme)||"dark";document.documentElement.setAttribute("data-theme",th==="light"?"light":"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();`;
@@ -54,6 +55,7 @@ export const Route = createRootRoute({
           </AppProviders>
         </AuthProvider>
         <Scripts />
+        <BuildStamp />
       </body>
     </html>
   ),
