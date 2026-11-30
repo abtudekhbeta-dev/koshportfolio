@@ -27,7 +27,7 @@ Regression tests were added for both changes.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-The GitHub connector allowed source inspection and commits. A local clone/build/test run could not be performed because the execution environment could not resolve GitHub. Therefore the new regression tests are **added but not executed** here. A browser session against the deployed Grok site was also unavailable; no live-site behavior was tested.
+The QA branch now has a GitHub Actions pipeline running TypeScript, script tests, domain/unit tests, lint, and a dependency audit. On the first completed run, TypeScript, script tests, domain tests, and lint all passed; the final status-report step initially failed because the workflow used `outcome` rather than `conclusion` for `continue-on-error` steps. That reporting bug has been corrected and a fresh run is in progress. The newly added regression tests ran within the passing domain-test suite. A browser session against the deployed Grok site is still unavailable; no live-site behavior or production build/deploy was tested.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
