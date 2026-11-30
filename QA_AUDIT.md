@@ -6,8 +6,9 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 ## Verified fixes on this branch
 1. **Holding relative performance:** `vs Nifty` / `vs Sector` now compares the holding's market-price return with the benchmark return from the same buy-date observation window. It no longer uses unrealized P&L % (which can reflect broker cost basis/lot accounting) as a proxy for market return.
 2. **YTD baseline:** when the series contains the prior year-end observation, YTD now uses that prior close, so it includes the first trading session's move. If history starts within the current year, it falls back to the first in-year observation.
+3. **Daily P&L guardrail disclosure:** the metric description now matches the code: moves above 25% are retained and flagged for review (not silently ignored). Tests cover both large moves and invalid input.
 
-Regression tests were added for both changes.
+Regression tests were added for all three changes.
 
 ## Important methodology notes (not automatically defects)
 - **Portfolio historical chart:** `buildMixPath` is explicitly a *current-mix* reconstruction using today's weights applied to each name's historical returns. It is not the user's actual historical portfolio performance and must not be confused with the dated trade-book `Path` reconstruction.
@@ -27,7 +28,7 @@ Regression tests were added for both changes.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-The QA branch now has a GitHub Actions pipeline running TypeScript, script tests, domain/unit tests, lint, and a dependency audit. On the first completed run, TypeScript, script tests, domain tests, and lint all passed; the final status-report step initially failed because the workflow used `outcome` rather than `conclusion` for `continue-on-error` steps. That reporting bug has been corrected and a fresh run is in progress. The newly added regression tests ran within the passing domain-test suite. A browser session against the deployed Grok site is still unavailable; no live-site behavior or production build/deploy was tested.
+The QA branch now has a GitHub Actions pipeline running TypeScript, script tests, domain/unit tests, lint, and a dependency audit. On the first completed run, TypeScript, script tests, domain tests, and lint all passed; the final status-report step initially failed because the workflow used `outcome` rather than `conclusion` for `continue-on-error` steps. That reporting bug has been corrected and a fresh run is in progress. The newly added regression tests ran within the passing domain-test suite. A browser session against the deployed Grok site is still unavailable; no live-site behavior or production build/deploy was tested. The latest branch also includes an added high-severity dependency audit and QA-run concurrency guard; results are pending.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
