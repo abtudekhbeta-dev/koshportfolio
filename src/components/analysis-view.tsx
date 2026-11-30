@@ -622,7 +622,7 @@ export function SkillMarkdown({ text, color }: { text: string; color?: boolean }
     flush();
     const h = t.match(/^(#{1,4})\s+(.*)$/);
     const boldH = t.match(/^([A-Z][A-Za-z0-9 /&+-]{2,48})$/);
-    const labeled = t.match(/^([A-Za-z][A-Za-z0-9 /&+\-]{2,40})\s*[:：]\s*(.+)$/);
+    const labeled = t.match(/^([A-Za-z][A-Za-z0-9 /&+-]{2,40})\s*[:：]\s*(.+)$/);
     if (h || (boldH && t.length < 48 && !/[.!?]$/.test(t))) {
       const title = (h ? h[2] : boldH![1]).trim();
       if (/final verdict|multi-?bagger potential/i.test(title)) continue;
@@ -770,7 +770,7 @@ function extractPin(text: string) {
       grabbing = grabbing === "verdict" ? "verdict" : "potential";
       continue;
     }
-    if (/^#{1,4}\s+/.test(t) || (/^[A-Z][A-Za-z0-9 /&+\-]{2,40}$/.test(t) && t.length < 48)) {
+    if (/^#{1,4}\s+/.test(t) || (/^[A-Z][A-Za-z0-9 /&+-]{2,40}$/.test(t) && t.length < 48)) {
       grabbing = null;
     }
     if (grabbing === "verdict" && t) verdictBuf.push(t);
