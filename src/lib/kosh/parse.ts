@@ -1077,7 +1077,11 @@ function decodeText(buf: ArrayBuffer): string {
   return new TextDecoder("utf-8", { fatal: false }).decode(buf);
 }
 
+const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
+
 export async function parseHoldingsFileDetailed(file: File): Promise<ParsedBook> {
+  if (file.size > MAX_IMPORT_BYTES) {
+    throw new Error(`File is too large. Maximum supported import size is 15 MB.`);
   const name = file.name.toLowerCase();
   const buf = await file.arrayBuffer();
   if (name.endsWith(".xlsx") || name.endsWith(".xls") || name.endsWith(".xlsm")) {
