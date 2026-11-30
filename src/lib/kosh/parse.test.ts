@@ -10,12 +10,29 @@ import {
   mergeHoldings,
   mergeTradeLines,
   parseCsv,
+  parseHoldingsFileDetailed,
   parseHoldingWhen,
   parseMatrix,
   parseSpreadsheet,
   sanitizeHoldings,
   upsertHoldings,
 } from "./parse.ts";
+
+describe("file import limits", () => {
+  it("rejects oversized files before reading their bytes", async () => {
+    let read = false;
+    const file = {
+      name: "large.xlsx",
+      size: 15 * 1024 * 1024 + 1,
+      arrayBuffer: async () => {
+        read = true;
+        return new ArrayBuffer(0);
+      },
+    } as File;
+    await assert.rejects(parseHoldingsFileDetailed(file), /Maximum supported import size is 15 MB/);
+    assert.equal(read, false);
+  });
+});
 
 describe("guessTicker", () => {
   it("maps company names and ISINs", () => {
