@@ -10,6 +10,7 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 4. **XIRR root ambiguity:** the solver now scans a bounded rate range in log(1+r) space and brackets sign-changing roots. If multiple valid roots are found, it returns an ambiguity note instead of selecting a root based on an arbitrary Newton starting point.
 5. **Trade Path oversells:** sells that exceed reconstructed earlier holdings no longer silently discard the unmatched quantity. Path now exposes an oversell diagnostic and the UI shows a visible warning with symbol/date/unmatched quantity; it does not invent short positions.
 6. **Import file-size protection:** holdings/trade imports reject files above 15 MB before reading bytes, preventing oversized spreadsheet/CSV uploads from consuming excessive browser memory.
+7. **RRG calendar validation:** imported and aligned RRG dates now require valid ISO calendar dates (not merely a `YYYY-MM-DD` shape), so impossible dates such as 2024-02-30 are rejected while valid leap days are retained. Regression tests were added for alignment and date parsing.
 
 Regression tests were added for all six changes.
 
