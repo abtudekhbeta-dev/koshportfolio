@@ -13,7 +13,7 @@ Static review of GitHub `main` and a dedicated audit branch. No production deplo
 7. **RRG calendar validation:** imported and aligned RRG dates now require valid ISO calendar dates (not merely a `YYYY-MM-DD` shape), so impossible dates such as 2024-02-30 are rejected while valid leap days are retained. Regression tests were added for alignment and date parsing.
 8. **Historical RRG date input:** the API now rejects malformed or impossible `asOf` dates with a clear 400 response rather than silently ignoring malformed values or calculating against an impossible date.
 9. **RRG series-quality reporting:** direct series assessment now records impossible calendar dates and excludes them from the observed span; regression coverage added.
-10. **Responsive RRG chart interaction:** pointer-to-data conversion now uses the SVG screen transform, avoiding incorrect hover/zoom/click mapping when the fixed viewBox is letterboxed at different viewport aspect ratios.
+10. **Responsive RRG chart interaction:** pointer-to-data conversion now uses the SVG screen transform, rejects clicks/wheel events outside the plot area, and clears drag state on pointer cancellation, avoiding incorrect mapping or stuck interactions across viewport aspect ratios.
 
 Regression tests were added for all six changes.
 
@@ -38,7 +38,7 @@ Regression tests were added for all six changes.
 - UI/browser QA for responsive layout, animations, keyboard interaction, loading/empty/error states, and chart rendering.
 
 ## Verification limitations
-Workflow run `46342797309` (commit `45ac37b`) passed TypeScript, 195 script tests, 755 domain tests, lint, and production build. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); this audit step is non-blocking, so the workflow concluded successfully. Subsequent commits add invalid-date quality reporting and responsive SVG pointer mapping; those latest changes are awaiting another CI run. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
+Workflow run `46342797309` (commit `45ac37b`) passed TypeScript, 195 script tests, 755 domain tests, lint, and production build. The dependency audit reports 17 vulnerabilities (2 low, 8 moderate, 6 high, 1 critical); this audit step is non-blocking, so the workflow concluded successfully. Subsequent commits add invalid-date quality reporting and responsive SVG pointer mapping/bounds/cancellation; those latest changes are awaiting another CI run. A browser session against the deployed Grok site is still unavailable; no live-site visual, interaction, or deployment test was performed.
 
 ## Branch
 `qa/audit-and-fixes-2026-11`
