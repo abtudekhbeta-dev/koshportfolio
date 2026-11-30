@@ -43,10 +43,10 @@ jobs:
       - name: Report results
         if: always()
         run: |
-          echo "Type check: ${{ steps.typecheck.outcome }}"
-          echo "Script tests: ${{ steps.scripts.outcome }}"
-          echo "Domain tests: ${{ steps.domain.outcome }}"
-          echo "Lint: ${{ steps.lint.outcome }}"
-          if [[ "${{ steps.typecheck.outcome }}" != "success" || "${{ steps.scripts.outcome }}" != "success" || "${{ steps.domain.outcome }}" != "success" || "${{ steps.lint.outcome }}" != "success" ]]; then
+          echo "Type check: ${{ steps.typecheck.conclusion }}"
+          echo "Script tests: ${{ steps.scripts.conclusion }}"
+          echo "Domain tests: ${{ steps.domain.conclusion }}"
+          echo "Lint: ${{ steps.lint.conclusion }}"
+          if [[ "${{ steps.typecheck.conclusion }}" != "success" || "${{ steps.scripts.conclusion }}" != "success" || "${{ steps.domain.conclusion }}" != "success" || "${{ steps.lint.conclusion }}" != "success" ]]; then
             exit 1
           fi
