@@ -90,9 +90,12 @@ test("only a divergence warns the smoke verdict", () => {
   }
 });
 
-test("the build side resolves the template's shipped app-env", () => {
-  assert.equal(buildAuthEnabled(projectRoot(), {}), false);
-  assert.equal(buildAuthEnabled(projectRoot(), { VITE_AUTH_ENABLED: "true" }), true);
+test("the build side resolves a workspace app-env and process override", () => {
+  const root = mkdtempSync(join(tmpdir(), "auth-invariant-env-"));
+  mkdirSync(join(root, ".grok"), { recursive: true });
+  writeFileSync(join(root, ".grok/app-env.json"), JSON.stringify({ VITE_AUTH_ENABLED: "false" }));
+  assert.equal(buildAuthEnabled(root, {}), false);
+  assert.equal(buildAuthEnabled(root, { VITE_AUTH_ENABLED: "true" }), true);
 });
 
 test("the CLI reports rather than silently passing when run via a symlink", async () => {
