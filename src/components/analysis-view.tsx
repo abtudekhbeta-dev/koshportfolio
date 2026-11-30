@@ -511,11 +511,11 @@ const GOOD_WORD = /^(healthy|cheap|conservative|sound|strong|durable|solid|const
 const BAD_WORD = /^(weak|stretched|demanding|expensive|deteriorating|decline|loss|erosion|pledged|overvalued|negative|fragile)$/i;
 
 function ColorLine({ text }: { text: string }) {
-  const parts = text.split(/(\-?₹?[\d,]+\.?\d*%?)/g);
+  const parts = text.split(/(-?₹?[\d,]+\.?\d*%?)/g);
   return (
     <>
       {parts.map((p, i) => {
-        if (/^[\-₹]?[\d,]+\.?\d*%?$/.test(p) && /\d/.test(p)) {
+        if (/^[-₹]?[\d,]+\.?\d*%?$/.test(p) && /\d/.test(p)) {
           const tone = numberTone(text, p);
           return (
             <span key={i} className={cn("font-mono tabular", tone === "up" && "text-up", tone === "down" && "text-down")}>
@@ -621,7 +621,7 @@ export function SkillMarkdown({ text, color }: { text: string; color?: boolean }
     }
     flush();
     const h = t.match(/^(#{1,4})\s+(.*)$/);
-    const boldH = t.match(/^([A-Z][A-Za-z0-9 /&+\-]{2,48})$/);
+    const boldH = t.match(/^([A-Z][A-Za-z0-9 /&+-]{2,48})$/);
     const labeled = t.match(/^([A-Za-z][A-Za-z0-9 /&+\-]{2,40})\s*[:：]\s*(.+)$/);
     if (h || (boldH && t.length < 48 && !/[.!?]$/.test(t))) {
       const title = (h ? h[2] : boldH![1]).trim();
