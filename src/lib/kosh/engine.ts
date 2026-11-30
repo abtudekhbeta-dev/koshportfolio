@@ -350,13 +350,19 @@ export function windowReturn(nav: NavPoint[], days: number): WindowPair {
 export function ytdReturn(nav: NavPoint[]): WindowPair {
   if (nav.length < 2) return { port: null, bench: null };
   const y = nav[nav.length - 1].day.slice(0, 4);
-  const inYear = nav.filter((p) => p.day.startsWith(y));
-  const first = inYear[0] || nav[0];
+  const firstYearIndex = nav.findIndex((p) => p.day.startsWith(y));
+  if (firstYearIndex < 0) return { port: null, bench: null };
+  // Use the last available close before the calendar year when present, so YTD
+  // includes the first trading session\u0027s move. If history begins this year,
+  // fall back to the first in-year observation.
+  const first = firstYearIndex > 0 ? nav[firstYearIndex - 1] : nav[firstYearIndex];
   const last = nav[nav.length - 1];
   if (last.t - first.t < 5 * 86400) return { port: null, bench: null };
   return {
-    port: first.port ? (last.port / first.port - 1) * 100 : null,
-    bench: first.bench && last.bench ? (last.bench / first.bench - 1) * 100 : null,
+    port: first.port > 0 ? (last.port / first.port - 1) * 100 : null,
+    bench: first.bench != null && first.bench > 0 && last.bench != null && last.bench > 0
+      ? (last.bench / first.bench - 1) * 100
+      : null,
   };
 }
 
