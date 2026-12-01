@@ -5,8 +5,8 @@ node_modules/
 .env.*
 .vercel/
 screenshots/
+attachments/
 data/rrg/cache/
 data/rrg/extracted/
 *.sqlite
 *.parquet
-
