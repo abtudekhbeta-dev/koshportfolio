@@ -10,3 +10,9 @@ data/rrg/cache/
 data/rrg/extracted/
 *.sqlite
 *.parquet
+# Machine state. These change on every session and were blocking republish
+# ("working tree is not clean").
+.grok/status
+.grok/preview.log
+.grok/preview.pid
+*.log
