@@ -1,0 +1,67 @@
+name: Kosh QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["qa/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+      - name: Script tests
+        id: scripts
+        continue-on-error: true
+        run: node --test 'scripts/**/*.test.mjs'
+      - name: App domain tests
+        id: domain
+        continue-on-error: true
+        run: node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/auth/gate-identity.test.ts src/lib/kosh/*.test.ts
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+      - name: Production build
+        id: build
+        continue-on-error: true
+        run: npm run build
+      - name: Dependency audit
+        id: audit
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit --json > audit-report.json
+          audit_status=$?
+          node -e 'const r=require("./audit-report.json"); console.log("Audit totals:",JSON.stringify(r.metadata?.vulnerabilities||{})); for (const [name,v] of Object.entries(r.vulnerabilities||{})) if (["high","critical"].includes(v.severity)) console.log(name+": "+v.severity+"; fixAvailable="+JSON.stringify(v.fixAvailable)+"; advisories="+v.via.filter(x=>typeof x==="object").map(x=>x.title).join(" | "))'
+          exit $audit_status
+      - name: Report results
+        if: always()
+        run: |
+          echo "Type check: ${{ steps.typecheck.outcome }}"
+          echo "Script tests: ${{ steps.scripts.outcome }}"
+          echo "Domain tests: ${{ steps.domain.outcome }}"
+          echo "Lint: ${{ steps.lint.outcome }}"
+          echo "Production build: ${{ steps.build.outcome }}"
+          echo "Dependency audit: ${{ steps.audit.outcome }}"
+          if [[ "${{ steps.typecheck.outcome }}" != "success" || "${{ steps.scripts.outcome }}" != "success" || "${{ steps.domain.outcome }}" != "success" || "${{ steps.lint.outcome }}" != "success" || "${{ steps.build.outcome }}" != "success" ]]; then
+            exit 1
+          fi
